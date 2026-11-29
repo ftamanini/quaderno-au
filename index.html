@@ -175,6 +175,16 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .taglist{display:flex;flex-wrap:wrap;gap:6px}
 .section h3{font:600 13px/1 var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
 .section p{margin:0;white-space:pre-wrap;color:var(--ink)}
+.d-desc{font-size:16.5px;line-height:1.55;color:var(--ink);margin:4px 0 10px;overflow-wrap:anywhere}
+.d-desc p{margin:0 0 8px}.d-desc p:last-child,.d-desc ul:last-child{margin-bottom:0}
+.d-desc h4{font:600 12.5px/1 var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 7px}
+.d-desc h4:first-child{margin-top:2px}
+.d-desc ul{margin:0 0 8px;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.d-desc li{display:flex;gap:10px;align-items:flex-start}
+.d-desc li::before{content:"";flex:none;width:7px;height:7px;margin-top:9px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
+.d-desc.clamp{max-height:9.6em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.linkbtn.d-more{display:inline-flex;margin:-4px 0 12px;font-weight:600;font-size:15px;min-height:32px;align-items:center}
+.textarea.desc{min-height:120px;resize:none;overflow:auto}
 .keypoints{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .keypoints li{display:flex;gap:10px;align-items:flex-start}
 .keypoints li::before{content:"";flex:none;width:8px;height:8px;margin-top:8px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
@@ -845,6 +855,29 @@ function cleanBoard(b){
   const v=b.view&&typeof b.view==="object"?b.view:DEF_VIEW, cv=clampView({x:num(v.x,200,0,400),y:num(v.y,150,0,300),z:num(v.z,1,1,ZMAX)});
   return {bg:"pitch",items,lines,areas,view:{x:+cv.x.toFixed(1),y:+cv.y.toFixed(1),z:+cv.z.toFixed(3)}};
 }
+/* Campi che questa versione non conosce (scritti da una versione più nuova): si conservano così come sono,
+   così un telefono rimasto indietro non li cancella quando salva. */
+function extraFields(raw,known){
+  const o={}; let tot=0;
+  for(const k of Object.keys(raw)){
+    if(known.includes(k)||!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) continue;
+    let j; try{ j=JSON.stringify(raw[k]) }catch{ continue }
+    if(j===undefined||j.length>4000||(tot+=j.length)>16000) continue;
+    o[k]=JSON.parse(j);
+  }
+  return o;
+}
+const EX_KEYS=["id","name","focuses","focus","tags","players","duration","area","description","keyPoints","variations","board","phases","example","createdAt","updatedAt"];
+const PLAY_KEYS=["id","name","situation","zones","description","keyPoints","notes","board","start","phases","v","createdAt","updatedAt"];
+/* Punti chiave e varianti (versioni precedenti) finiscono in coda alla descrizione, con un titoletto.
+   Se il testo è già dentro la descrizione non si ripete. */
+function mergeDesc(desc,kp,va){
+  let d=String(desc||"").replace(/\s+$/,"");
+  const add=(title,body)=>{ body=String(body||"").trim(); if(!body||d.includes(body)) return; d+=(d?"\n\n":"")+title+":\n"+body };
+  add("Punti chiave",String(kp||"").split("\n").map(x=>x.trim()).filter(Boolean).map(x=>/^[-•*–]\s/.test(x)?x:"- "+x).join("\n"));
+  add("Varianti e progressioni",va);
+  return d.slice(0,24000);
+}
 function cleanEx(raw,id){
   if(!raw||typeof raw!=="object") return null;
   id=String(id??raw.id??""); if(!ID_RE.test(id)) return null;
@@ -852,11 +885,11 @@ function cleanEx(raw,id){
   const board=cleanBoard(raw.board);
   const fl=Array.isArray(raw.focuses)?raw.focuses:(raw.focus!=null?[raw.focus]:[]);
   const focuses=[...new Set(fl.filter(f=>typeof f==="string"&&ID_RE.test(f)))].slice(0,15);
-  return {id,name:str(raw.name,80),focuses,focus:focuses[0]||null,
+  return {...extraFields(raw,EX_KEYS),id,name:str(raw.name,80),focuses,focus:focuses[0]||null,
     tags:(Array.isArray(raw.tags)?raw.tags:[]).filter(t=>typeof t==="string"&&ID_RE.test(t)).slice(0,40),
     players:pl?{att:Math.round(num(pl.att,0,0,60)),def:Math.round(num(pl.def,0,0,60)),auto:pl.auto!==false}:autoPlayers(board),
-    duration:Math.round(num(raw.duration,10,0,300)),area:str(raw.area,40),description:str(raw.description,8000),keyPoints:str(raw.keyPoints,4000),
-    variations:str(raw.variations,4000),board,phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),
+    duration:Math.round(num(raw.duration,10,0,300)),area:str(raw.area,40),
+    description:mergeDesc(str(raw.description,16000),str(raw.keyPoints,4000),str(raw.variations,4000)),keyPoints:"",variations:"",board,phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),
     example:!!raw.example,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15)};
 }
 const bodyOf=ex=>{const {id,...b}=ex;return b};
@@ -897,7 +930,7 @@ function cleanPlay(raw,id){
   id=String(id??raw.id??""); if(!ID_RE.test(id)) return null;
   raw=upgradePlayPitch(upgradePlay(raw));
   const ids=(a,max)=>[...new Set((Array.isArray(a)?a:[]).filter(t=>typeof t==="string"&&ID_RE.test(t)))].slice(0,max);
-  return {id,name:str(raw.name,80),situation:typeof raw.situation==="string"&&ID_RE.test(raw.situation)?raw.situation:null,zones:ids(raw.zones,10),
+  return {...extraFields(raw,PLAY_KEYS),id,name:str(raw.name,80),situation:typeof raw.situation==="string"&&ID_RE.test(raw.situation)?raw.situation:null,zones:ids(raw.zones,10),
     description:str(raw.description,8000),keyPoints:str(raw.keyPoints,4000),notes:str(raw.notes,4000),board:cleanBoard(raw.board),
     start:cleanStart(raw.start),phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),v:3,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15)};
 }
@@ -2899,8 +2932,23 @@ function playsOnData(){
 <script>
 "use strict";
 /* ================= DETTAGLIO ================= */
+/* Formattazione leggera: riga che finisce con «:» = titoletto; riga che inizia con «-» = elenco puntato. */
+function richText(src){
+  const L=String(src||"").replace(/\r/g,"").split("\n"); let h="", para=[], list=[];
+  const fp=()=>{ if(para.length){ h+=`<p>${para.map(esc).join("<br>")}</p>`; para=[] } };
+  const fl=()=>{ if(list.length){ h+=`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`; list=[] } };
+  L.forEach((raw,i)=>{
+    const t=raw.trim();
+    if(!t){ fp(); fl(); return }
+    const m=t.match(/^[-•*–]\s+(.+)$/);
+    if(m){ fp(); list.push(m[1]); return }
+    if(t.length>1&&t.length<=48&&t.endsWith(":")&&L.slice(i+1).some(x=>x.trim())){ fp(); fl(); h+=`<h4>${esc(t.slice(0,-1).trim())}</h4>`; return }
+    fl(); para.push(t);
+  });
+  fp(); fl(); return h;
+}
 function detailHTML(ex){
-  const c=boardCounts(ex.board), kp=(ex.keyPoints||"").split("\n").map(s=>s.trim()).filter(Boolean);
+  const c=boardCounts(ex.board);
   const ts=TAG_GROUPS.flatMap(g=>(ex.tags||[]).map(t=>TAG[t]).filter(t=>t&&t.g===g.id));
   const eq=[[c.cone,"cono","coni","cone"],[c.ball,"pallone","palloni","ball"],[c.shield,"scudo","scudi","shield"]].filter(x=>x[0]);
   return `<header class="topbar"><button class="iconbtn" data-back aria-label="Torna alla libreria">${ico("back")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">Esercizio</div>
@@ -2911,6 +2959,7 @@ function detailHTML(ex){
       ${(ex.board.lines||[]).length?arrowsBtn():""}</div>
     <div>${ex.example?`<span class="tag-ex">Esempio</span>`:""}
       <h2 class="d-title">${esc(ex.name||"Senza nome")}</h2>
+      ${ex.description.trim()?`<div class="d-desc${S.descOpen===ex.id?"":" clamp"}" id="d-desc">${richText(ex.description)}</div><button type="button" class="linkbtn d-more" data-more hidden>${S.descOpen===ex.id?"Mostra meno":"Mostra tutto"}</button>`:""}
       <div class="d-focuses">${exFocus(ex).length?exFocus(ex).map(f=>`<span class="fchip">${ico("target")}${esc(FOC[f].l)}</span>`).join(""):`<span class="fchip none">${ico("target")}Nessun focus</span>`}</div></div>
     <div class="stats">
       <div class="stat"><b class="att mono">${pAtt(ex)}</b><span>${c.sh?"Att. incl. 9":"Attacco"}</span></div>
@@ -2922,16 +2971,17 @@ function detailHTML(ex){
     ${historyHTML(ex)}
     ${ts.length?`<div class="section"><h3>Tag</h3><div class="taglist">${ts.map(t=>`<span class="chip static">${esc(t.l)}</span>`).join("")}</div></div>`:""}
     ${eq.length?`<div class="section"><h3>Materiale</h3><div class="equip">${eq.map(([n,s,p,i])=>`<span>${ico(i)}<b class="mono">${n}</b> ${n===1?s:p}</span>`).join("")}</div></div>`:""}
-    ${ex.description?`<div class="section"><h3>Svolgimento</h3><p>${esc(ex.description)}</p></div>`:""}
-    ${kp.length?`<div class="section"><h3>Punti chiave</h3><ul class="keypoints">${kp.map(k=>`<li>${esc(k)}</li>`).join("")}</ul></div>`:""}
-    ${ex.variations?`<div class="section"><h3>Varianti e progressioni</h3><p>${esc(ex.variations)}</p></div>`:""}
     <div class="dactions"><button class="btn ghost" data-dup>${ico("copy")}Duplica</button><button class="btn ghost" data-del style="color:var(--danger)">${ico("trash")}Elimina</button></div>
   </div>`;
 }
 function bindDetail(scr,ex){
+  const dd=$("#d-desc",scr), more=$("[data-more]",scr);
+  if(dd&&more) requestAnimationFrame(()=>{ if(!dd.classList.contains("clamp")||dd.scrollHeight>dd.clientHeight+6) more.hidden=false; else dd.classList.remove("clamp") });
   scr.addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b||b.closest(".apl")) return;
     if(b.hasAttribute("data-back")) return goBack();
+    if(b.hasAttribute("data-more")){ const open=dd.classList.toggle("clamp")===false; S.descOpen=open?ex.id:null; b.textContent=open?"Mostra meno":"Mostra tutto";
+      if(!open) dd.scrollIntoView({block:"nearest",behavior:"smooth"}); return }
     if(b.hasAttribute("data-play")) return animPlayer(b.closest(".boardframe"),ex.board,ex.phases,{restatic:on=>boardSVG(ex.board,{arrows:on,label:"Lavagna di "+(ex.name||"esercizio")})});
     if(b.hasAttribute("data-arrows")) return toggleArrows(b,ex.board,{label:"Lavagna di "+(ex.name||"esercizio")});
     if(b.hasAttribute("data-edit")) return editExercise(ex.id);
@@ -2960,11 +3010,12 @@ function bindDetail(scr,ex){
 /* ================= NUOVO / MODIFICA ================= */
 function newExercise(){
   if(!lock("new")) return;
-  S.draft={id:uid("ex"),name:"",focuses:[],focus:null,tags:[],players:autoPlayers(emptyBoard()),duration:10,area:"",description:"",keyPoints:"",variations:"",board:emptyBoard(),phases:[],_new:true};
+  S.draft={id:uid("ex"),name:"",focuses:[],focus:null,tags:[],players:autoPlayers(emptyBoard()),duration:10,area:"",description:"",board:emptyBoard(),phases:[],_new:true};
   S.dirty=false; go("edit",S.draft.id);
 }
 function editExercise(id){const ex=Store.byId(id); if(!ex) return; S.draft={...clone(ex),phases:clone(ex.phases||[]),focuses:ex.focuses||[],tags:ex.tags||[],players:ex.players||{att:pAtt(ex),def:pDef(ex),auto:true}}; S.dirty=false; go("edit",id)}
-function normDraft(d){ if(!Array.isArray(d.focuses)) d.focuses=d.focus?[d.focus]:[]; if(!Array.isArray(d.tags)) d.tags=[]; d.board=d.board?cleanBoard(d.board):emptyBoard(); if(!Array.isArray(d.phases)) d.phases=[]; return d }
+function normDraft(d){ d.description=mergeDesc(d.description,d.keyPoints,d.variations); d.keyPoints=""; d.variations="";
+  if(!Array.isArray(d.focuses)) d.focuses=d.focus?[d.focus]:[]; if(!Array.isArray(d.tags)) d.tags=[]; d.board=d.board?cleanBoard(d.board):emptyBoard(); if(!Array.isArray(d.phases)) d.phases=[]; return d }
 const fcntText=d=>{const n=(d.focuses||[]).length;return n?`${n} ${n===1?"selezionato":"selezionati"} · uno o più`:"uno o più"};
 function resumeDraft(){const dr=Drafts.get(); if(!dr) return; S.draft=normDraft(dr.d); S.dirty=true; go("edit",dr.d.id); toast("Bozza ripristinata")}
 function chipsFor(g,isSel){
@@ -2991,6 +3042,8 @@ function editHTML(d){
       <button type="button" class="boardpick" data-board aria-label="Apri la lavagna">${boardSVG(d.board)}<span class="cta">${ico("board")}${d.board.items.length||(d.board.areas||[]).length?"Modifica lavagna":"Disegna disposizione"}</span></button>
       <div class="boardsum"><span><b>${c.att}</b> att.</span>${c.sh?`<span><b>${c.sh}</b> mediano</span>`:""}<span><b>${c.def}</b> dif.</span><span><b>${c.cone}</b> coni</span><span><b>${c.ball}</b> palloni</span><span><b>${c.shield}</b> scudi</span></div></div>
     ${animFieldHTML(d)}
+    <div class="field"><label for="f-desc">Descrizione esercizio</label><textarea class="textarea desc" id="f-desc" placeholder="Come si organizza e come si svolge, regole, punteggio, punti chiave, varianti">${esc(d.description)}</textarea>
+      <span class="auto-note">Una riga che finisce con «:» diventa un titoletto, le righe che iniziano con «-» un elenco puntato.</span></div>
     <div class="field"><div class="lbl">${esc(fg.l)} <em id="fcnt">${fcntText(d)}</em></div><div class="chipwrap">${chipsFor(fg,id=>d.focuses.includes(id))}</div></div>
     ${TAG_GROUPS.map(g=>`<div class="field"><div class="lbl">${esc(g.l)} <em>uno o più</em></div><div class="chipwrap">${chipsFor(g,id=>d.tags.includes(id))}</div></div>`).join("")}
     <div class="field"><div class="lbl">Giocatori coinvolti <em>${pl.auto?"presi dalla lavagna":`impostati a mano · <button type="button" class="linkbtn" data-recalc>Ricalcola</button>`}</em></div>
@@ -3000,17 +3053,16 @@ function editHTML(d){
       <div class="field"><div class="lbl">Durata <em>min</em></div>${stepperHTML("f-dur",d.duration,"Durata in minuti")}</div>
       <div class="field"><label for="f-area">Spazio</label><input class="input" id="f-area" value="${esc(d.area)}" placeholder="22 × 15 m" maxlength="40"></div>
     </div>
-    <div class="field"><label for="f-desc">Svolgimento</label><textarea class="textarea" id="f-desc" placeholder="Come si organizza e come si svolge, regole, punteggio">${esc(d.description)}</textarea></div>
-    <div class="field"><label for="f-kp">Punti chiave <em>uno per riga</em></label><textarea class="textarea" id="f-kp" placeholder="Spalla bassa sul contatto&#10;Testa dalla parte giusta">${esc(d.keyPoints)}</textarea></div>
-    <div class="field"><label for="f-var">Varianti e progressioni</label><textarea class="textarea" id="f-var" placeholder="Aggiungi un difensore, riduci lo spazio…">${esc(d.variations)}</textarea></div>
     <p class="auto-note draftnote">${ico("check")}La bozza si salva da sola sul telefono mentre scrivi.</p>
   </form>
   <div class="savebar"><button class="btn primary block" data-save>${ico("check")}Salva esercizio</button></div>`;
 }
 function bindEdit(scr){
   const d=S.draft, mark=()=>{S.dirty=true;Drafts.save(d)};
-  const map={"f-name":"name","f-area":"area","f-desc":"description","f-kp":"keyPoints","f-var":"variations"};
+  const map={"f-name":"name","f-area":"area","f-desc":"description"};
   Object.entries(map).forEach(([id,k])=>$("#"+id,scr).addEventListener("input",e=>{d[k]=e.target.value;mark();if(k==="name")$("#name-err").hidden=true}));
+  const ta=$("#f-desc",scr), grow=()=>{ ta.style.height="auto"; ta.style.height=Math.min(Math.max(ta.scrollHeight+2,120),560)+"px" };
+  requestAnimationFrame(grow); ta.addEventListener("input",grow);
   $("#exform",scr).addEventListener("submit",e=>e.preventDefault());
   scr.addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b||b.closest(".apl")) return;
