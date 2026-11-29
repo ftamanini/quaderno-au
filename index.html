@@ -185,6 +185,34 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .d-desc.clamp{max-height:9.6em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
 .linkbtn.d-more{display:inline-flex;margin:-4px 0 12px;font-weight:600;font-size:15px;min-height:32px;align-items:center}
 .textarea.desc{min-height:120px;resize:none;overflow:auto}
+.vgroup{display:flex;flex-direction:column}
+.card.vgcard{box-shadow:0 5px 0 -2px var(--surface),0 5px 0 -1px var(--line);margin-bottom:5px}
+.card.vgcard .chev{align-self:center;flex:none;display:grid;place-items:center;width:30px;height:30px;color:var(--ink-3);transition:transform .24s var(--ease)}
+.card.vgcard .chev svg{width:20px;height:20px}
+.vgroup.open .card.vgcard .chev{transform:rotate(180deg)}
+.vbadge{font-weight:600;color:var(--ink)}
+.vgdrop{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s var(--ease)}
+.vgroup.open .vgdrop{grid-template-rows:1fr}
+.vgdrop>div{overflow:hidden;min-height:0}
+.vglist{list-style:none;margin:0;padding:6px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+.vglist.in{padding:0}
+.vgrow{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 10px 8px 12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;text-align:left;color:var(--ink)}
+.vgrow .vgk{flex:none;width:62px;font:600 10.5px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.vgrow .vgn{flex:1;min-width:0;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vgrow .vgm{flex:none;font-size:12.5px;color:var(--ink-2)}
+.vgrow svg{flex:none;width:16px;height:16px;color:var(--ink-3)}
+.vgrow.dim{opacity:.45}
+.vgrow.cur{border-left-color:var(--hi);background:var(--surface-2)}
+.vgrow:active:not(:disabled){transform:scale(.99)}
+.vsec h3 .mono{letter-spacing:0;margin-left:4px}
+.dlinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:-4px}
+.dlinks .linkbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:14px}
+.dlinks .linkbtn svg{width:16px;height:16px}
+.vnote{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:14px;font-weight:600}
+.vnote svg{width:16px;height:16px;flex:none}
+.attopt{gap:10px}.attx{display:flex;flex-direction:column;gap:3px;min-width:0}.attx small{color:var(--ink-3);font-size:13px;font-weight:500}
+.attopt svg{width:16px;height:16px;flex:none;color:var(--ink-3)}
+@media (prefers-reduced-motion:reduce){.vgdrop,.card.vgcard .chev{transition:none}}
 .byline{margin:4px 0 -6px;font-size:13px;line-height:1.4;color:var(--ink-3);overflow-wrap:anywhere}
 .keypoints{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .keypoints li{display:flex;gap:10px;align-items:flex-start}
@@ -298,6 +326,10 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="7" cy="5" r="2"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 7v10M17 11c0 3.5-4 4-8.6 6.2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-unlink" viewBox="0 0 24 24"><path d="M15.5 12.5 18.7 9.3a4 4 0 0 0-5.7-5.7L11.5 5"/><path d="M8.5 11.5 5.3 14.7a4 4 0 0 0 5.7 5.7l1.5-1.5"/><path d="M8 4v2M4 8h2M16 20v-2M20 16h-2"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -868,7 +900,7 @@ function extraFields(raw,known){
   }
   return o;
 }
-const EX_KEYS=["id","name","focuses","focus","tags","players","duration","area","description","keyPoints","variations","board","phases","example","createdAt","updatedAt","createdBy","editedBy"];
+const EX_KEYS=["id","name","focuses","focus","tags","players","duration","area","description","keyPoints","variations","board","phases","example","createdAt","updatedAt","createdBy","editedBy","variantOf"];
 const PLAY_KEYS=["id","name","situation","zones","description","keyPoints","notes","board","start","phases","v","createdAt","updatedAt","createdBy","editedBy"];
 /* Autore: chi ha creato e chi ha modificato a mano per ultimo, con il nome preso da allenatori/{uid}.nome */
 function cleanWho(w){
@@ -909,7 +941,8 @@ function cleanEx(raw,id){
     players:pl?{att:Math.round(num(pl.att,0,0,60)),def:Math.round(num(pl.def,0,0,60)),auto:pl.auto!==false}:autoPlayers(board),
     duration:Math.round(num(raw.duration,10,0,300)),area:str(raw.area,40),
     description:mergeDesc(str(raw.description,16000),str(raw.keyPoints,4000),str(raw.variations,4000)),keyPoints:"",variations:"",board,phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),
-    example:!!raw.example,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15),...whoFields(raw)};
+    example:!!raw.example,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15),...whoFields(raw),
+    ...(typeof raw.variantOf==="string"&&ID_RE.test(raw.variantOf)&&raw.variantOf!==id?{variantOf:raw.variantOf}:{})};
 }
 const bodyOf=ex=>{const {id,...b}=ex;return b};
 const TEAMS=[{id:"u14",l:"U14"},{id:"u16",l:"U16"},{id:"u18",l:"U18"}];
@@ -1957,7 +1990,7 @@ function openAnimEditor(board,initial,onDone,onChange,onCancel){
 "use strict";
 /* ================= STATO ================= */
 const DEF_F={focus:[],tags:[],pmin:null,pmax:null,dmax:null,fall:false};
-const S={tab:"allenamento",view:"list",id:null,draft:null,dirty:false,armBack:0,armDiscard:0,tagEdit:null,justAdded:null,
+const S={gopen:new Set(),tab:"allenamento",view:"list",id:null,draft:null,dirty:false,armBack:0,armDiscard:0,tagEdit:null,justAdded:null,
   q:lsGet("qtr.q",""),f:{...DEF_F,...lsGet("qtr.f",{})},sort:lsGet("qtr.sort","recent")};
 const persistUI=()=>{lsSet("qtr.q",S.q);lsSet("qtr.f",S.f);lsSet("qtr.sort",S.sort)};
 const SORTS={recent:"Più recenti",used:"Meno usati di recente",az:"Nome A–Z",dur:"Durata più breve",pl:"Meno giocatori"};
@@ -2024,6 +2057,73 @@ function bannersHTML(){
   return h;
 }
 
+/* ================= VARIANTI =================
+   Una variante ha variantOf = id dell'esercizio base. Un solo livello: si risale sempre alla base.
+   Se la base non c'è più (eliminata da un telefono rimasto indietro), fa da base la variante creata per prima. */
+function exGroups(){
+  const byId=new Map(Store.items.map(x=>[x.id,x])), key=new Map(), mem=new Map();
+  const rootOf=x=>{ let k=x.variantOf; if(!k) return x.id; const seen=new Set([x.id]);
+    for(;;){ const y=byId.get(k); if(!y||!y.variantOf||seen.has(k)) return k; seen.add(k); k=y.variantOf } };
+  Store.items.forEach(x=>{ const k=rootOf(x); key.set(x.id,k); if(!mem.has(k)) mem.set(k,[]); mem.get(k).push(x) });
+  mem.forEach((list,k)=>list.sort((a,b)=>(a.id===k?-1:b.id===k?1:0)||(a.createdAt||0)-(b.createdAt||0)||a.id.localeCompare(b.id)));
+  return {keyOf:id=>key.get(id)||id, members:k=>mem.get(k)||[]};
+}
+const baseName=n=>(n||"Esercizio").replace(/\s+–\s+variante\s+\d+$/i,"");
+function groupCardHTML(k,list,i,match,filtering){
+  const h=list[0], n=list.length-1, open=S.gopen.has(k), nm=list.filter(m=>match.has(m.id)).length, c=orgOf(h);
+  return `<div class="vgroup${open?" open":""}" data-gk="${esc(k)}">
+    <button class="card vgcard" data-group="${esc(k)}" aria-expanded="${open}" style="animation-delay:${Math.min(i,10)*28}ms">
+      <div class="thumb">${boardSVG(h.board)}</div>
+      <div class="body">
+        <span class="name">${esc(h.name||"Senza nome")}</span>
+        <div class="focus">${focusShort(h)}</div>
+        <div class="meta">
+          <span class="vbadge">${ico("layers")}<span class="mono">${n}</span> ${n===1?"variante":"varianti"}</span>
+          ${filtering&&nm<list.length?`<span>${nm} di ${list.length} corrispondono</span>`:`<span title="Giocatori">${ico("users")}<span class="mono">${pTot(h)}</span></span>${c?`<span>${ico("layers")}${esc(c.l)}</span>`:""}`}
+        </div>
+      </div>
+      <span class="chev">${ico("chev")}</span></button>
+    <div class="vgdrop"><div><ul class="vglist">${list.map((m,j)=>`<li><button class="vgrow${!filtering||match.has(m.id)?"":" dim"}" data-open="${esc(m.id)}" tabindex="${open?0:-1}">
+      <span class="vgk">${j===0?"Base":"Variante"}</span><span class="vgn">${esc(m.name||"Senza nome")}</span><span class="vgm mono">${pTot(m)} · ${+m.duration||0}′</span>${ico("fwd")}</button></li>`).join("")}</ul></div></div></div>`;
+}
+function variantsSectionHTML(ex){
+  const G=exGroups(), list=G.members(G.keyOf(ex.id)); if(list.length<2) return "";
+  return `<div class="section vsec"><h3>Varianti <span class="mono">${list.length-1}</span></h3><ul class="vglist in">${list.map((m,j)=>{const cur=m.id===ex.id;
+    return `<li><button class="vgrow${cur?" cur":""}" ${cur?'aria-current="true" disabled':`data-goex="${esc(m.id)}"`}><span class="vgk">${j===0?"Base":"Variante"}</span><span class="vgn">${esc(m.name||"Senza nome")}</span>${cur?`<span class="vgm">questa</span>`:ico("fwd")}</button></li>`}).join("")}</ul></div>`;
+}
+function newVariant(ex){
+  if(!lock("variant")) return;
+  const G=exGroups(), k=G.keyOf(ex.id), list=G.members(k);
+  const d={...clone(ex),id:uid("ex"),name:(baseName(list[0].name)+" – variante "+list.length).slice(0,80),variantOf:k,example:false,phases:clone(ex.phases||[]),_new:true,_from:ex.id};
+  delete d.createdBy; delete d.editedBy; delete d.createdAt; delete d.updatedAt;
+  S.draft=normDraft(d); S.dirty=false; go("edit",d.id);
+}
+function detachVariant(ex){
+  if(!lock("detach")) return;
+  const copy=clone(ex), n=clone(ex); delete n.variantOf; n.updatedAt=Date.now(); Store.put(n);
+  toast("Ora è un esercizio singolo","check",{label:"Annulla",run:()=>{Store.put(copy);toast("Variante ripristinata")}});
+}
+function openAttach(ex){
+  const G=exGroups(), myK=G.keyOf(ex.id), mine=G.members(myK), moving=mine[0].id===ex.id?mine:[ex];
+  const cands=Store.items.filter(x=>G.keyOf(x.id)!==myK).sort((a,b)=>(a.name||"").localeCompare(b.name||"","it"));
+  const rows=fq=>{ const xs=cands.filter(x=>!fq||fold([x.name,...focusLabels(x)].join(" ")).includes(fq));
+    return xs.length?xs.map(x=>{const k=G.keyOf(x.id), n=G.members(k).length-1;
+      return `<button class="opt attopt" data-att="${esc(x.id)}"><span class="attx"><b>${esc(x.name||"Senza nome")}</b><small>${k!==x.id?"Variante di «"+esc(G.members(k)[0].name||"Senza nome")+"»":n?n+" "+(n===1?"variante":"varianti"):focusLabels(x).slice(0,2).map(esc).join(" · ")||"Nessun focus"}</small></span>${ico("fwd")}</button>`}).join("")
+      :`<p class="muted">${cands.length?"Nessun esercizio corrisponde alla ricerca.":"Non ci sono altri esercizi a cui agganciarlo."}</p>` };
+  openSheet({title:"Aggancia come variante di…",
+    body:`${moving.length>1?`<p class="dnote">Insieme a «${esc(ex.name||"Senza nome")}» si spostano anche le sue ${moving.length-1===1?"una variante":(moving.length-1)+" varianti"}.</p>`:""}
+      <label class="search">${ico("search")}<input id="att-q" type="search" placeholder="Cerca l'esercizio base" autocomplete="off" aria-label="Cerca l'esercizio base"></label>
+      <div class="optlist" id="att-list">${rows("")}</div>`,
+    mount:(sh,close)=>{
+      $("#att-q",sh).addEventListener("input",e=>{ $("#att-list",sh).innerHTML=rows(fold(e.target.value.trim())) });
+      sh.addEventListener("click",e=>{ const b=e.target.closest("[data-att]"); if(!b) return;
+        const root=G.keyOf(b.dataset.att), head=G.members(root)[0], originals=moving.map(clone);
+        Store.putMany(moving.map(m=>({...clone(m),variantOf:root}))); close();
+        toast(`Ora è una variante di «${(head.name||"Senza nome").slice(0,40)}»`,"check",{label:"Annulla",run:()=>{Store.putMany(originals);toast("Gruppo ripristinato")}});
+      });
+    }});
+}
+
 /* ================= LIBRERIA ================= */
 function cardHTML(ex,i){
   const c=orgOf(ex);
@@ -2083,7 +2183,11 @@ function updateLibrary(anim){
     list.innerHTML=`<div class="empty"><h2>Nessun risultato</h2><p>Nessun esercizio corrisponde a ricerca e filtri attivi.</p><button class="btn ghost" data-reset>Azzera filtri</button></div>`;
     return;
   }
-  list.innerHTML=xs.map(cardHTML).join("");
+  const G=exGroups(), match=new Set(xs.map(x=>x.id)), seen=new Set(), filtering=!!(S.q.trim()||activeCount()), parts=[];
+  xs.forEach(x=>{ const k=G.keyOf(x.id), list=G.members(k);
+    if(list.length<2){ parts.push(cardHTML(x,parts.length)); return }
+    if(seen.has(k)) return; seen.add(k); parts.push(groupCardHTML(k,list,parts.length,match,filtering)) });
+  list.innerHTML=parts.join("");
   if(!anim) list.querySelectorAll(".card").forEach(c=>c.style.animation="none");
 }
 function bindLibrary(scr){
@@ -2091,6 +2195,9 @@ function bindLibrary(scr){
   q.addEventListener("input",()=>{S.q=q.value;clearTimeout(t);t=setTimeout(()=>{persistUI();updateLibrary(false)},120)});
   scr.addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.group){ const k=b.dataset.group, w=b.closest(".vgroup"), open=!S.gopen.has(k);
+      if(open) S.gopen.add(k); else S.gopen.delete(k);
+      w.classList.toggle("open",open); b.setAttribute("aria-expanded",String(open)); w.querySelectorAll(".vgrow").forEach(r=>r.tabIndex=open?0:-1); return }
     if(b.dataset.open) return go("detail",b.dataset.open);
     if(b.dataset.qf){const id=b.dataset.qf,a=S.f.focus;S.f.focus=a.includes(id)?a.filter(x=>x!==id):[...a,id];persistUI();updateLibrary(false);return}
     if(b.dataset.fall!==undefined){S.f.fall=b.dataset.fall==="1";persistUI();updateLibrary(false);return}
@@ -2990,6 +3097,7 @@ function detailHTML(ex){
       <h2 class="d-title">${esc(ex.name||"Senza nome")}</h2>
       ${ex.description.trim()?`<div class="d-desc${S.descOpen===ex.id?"":" clamp"}" id="d-desc">${richText(ex.description)}</div><button type="button" class="linkbtn d-more" data-more hidden>${S.descOpen===ex.id?"Mostra meno":"Mostra tutto"}</button>`:""}
       <div class="d-focuses">${exFocus(ex).length?exFocus(ex).map(f=>`<span class="fchip">${ico("target")}${esc(FOC[f].l)}</span>`).join(""):`<span class="fchip none">${ico("target")}Nessun focus</span>`}</div></div>
+    ${variantsSectionHTML(ex)}
     <div class="stats">
       <div class="stat"><b class="att mono">${pAtt(ex)}</b><span>${c.sh?"Att. incl. 9":"Attacco"}</span></div>
       <div class="stat"><b class="def mono">${pDef(ex)}</b><span>Difesa</span></div>
@@ -3001,7 +3109,9 @@ function detailHTML(ex){
     ${ts.length?`<div class="section"><h3>Tag</h3><div class="taglist">${ts.map(t=>`<span class="chip static">${esc(t.l)}</span>`).join("")}</div></div>`:""}
     ${eq.length?`<div class="section"><h3>Materiale</h3><div class="equip">${eq.map(([n,s,p,i])=>`<span>${ico(i)}<b class="mono">${n}</b> ${n===1?s:p}</span>`).join("")}</div></div>`:""}
     ${bylineHTML(ex)}
+    <button class="btn ghost block" data-variant>${ico("branch")}Crea variante</button>
     <div class="dactions"><button class="btn ghost" data-dup>${ico("copy")}Duplica</button><button class="btn ghost" data-del style="color:var(--danger)">${ico("trash")}Elimina</button></div>
+    <div class="dlinks">${ex.variantOf?`<button class="linkbtn" data-detach>${ico("unlink")}Rendi esercizio singolo</button>`:""}<button class="linkbtn" data-attach>${ico("link")}Aggancia come variante di…</button></div>
   </div>`;
 }
 function bindDetail(scr,ex){
@@ -3015,6 +3125,10 @@ function bindDetail(scr,ex){
     if(b.hasAttribute("data-play")) return animPlayer(b.closest(".boardframe"),ex.board,ex.phases,{restatic:on=>boardSVG(ex.board,{arrows:on,label:"Lavagna di "+(ex.name||"esercizio")})});
     if(b.hasAttribute("data-arrows")) return toggleArrows(b,ex.board,{label:"Lavagna di "+(ex.name||"esercizio")});
     if(b.hasAttribute("data-edit")) return editExercise(ex.id);
+    if(b.dataset.goex) return go("detail",b.dataset.goex);
+    if(b.hasAttribute("data-variant")) return newVariant(ex);
+    if(b.hasAttribute("data-detach")) return detachVariant(ex);
+    if(b.hasAttribute("data-attach")) return openAttach(ex);
     if(b.hasAttribute("data-markdone")) return openMarkDone(ex);
     if(b.dataset.goday) return gotoDay(b.dataset.goday);
     if(b.hasAttribute("data-board")){
@@ -3027,12 +3141,20 @@ function bindDetail(scr,ex){
     }
     if(b.hasAttribute("data-dup")){
       if(!lock("dup")) return;
-      const n=stampNew({...clone(ex),id:uid("ex"),name:(ex.name||"Esercizio").slice(0,72)+" (copia)",example:false,createdAt:Date.now(),updatedAt:Date.now()});
+      const n=stampNew({...clone(ex),id:uid("ex"),name:(ex.name||"Esercizio").slice(0,72)+" (copia)",example:false,createdAt:Date.now(),updatedAt:Date.now()}); delete n.variantOf;
       Store.put(n); toast("Copia creata"); return go("detail",n.id);
     }
     if(b.hasAttribute("data-del")){
       if(!lock("del")) return;
-      const copy=clone(ex); Store.del(ex.id); go("list",null,"back");
+      const copy=clone(ex), G=exGroups(), list=G.members(G.keyOf(ex.id));
+      if(G.keyOf(ex.id)===ex.id&&list.length>1){
+        const vs=list.slice(1), nb=vs[0], originals=vs.map(clone);
+        Store.putMany(vs.map((v,i)=>{ const n=clone(v); if(i===0) delete n.variantOf; else n.variantOf=nb.id; return n }));
+        Store.del(ex.id); go("list",null,"back");
+        toast(`«${(ex.name||"Esercizio").slice(0,30)}» eliminato: ora la base è «${(nb.name||"Senza nome").slice(0,30)}»`,"trash",{label:"Annulla",run:()=>{Store.put(copy);Store.putMany(originals);toast("Esercizio ripristinato")}});
+        return;
+      }
+      Store.del(ex.id); go("list",null,"back");
       toast(`«${(ex.name||"Esercizio").slice(0,40)}» eliminato`,"trash",{label:"Annulla",run:()=>{Store.put(copy);toast("Esercizio ripristinato")}});
     }
   });
@@ -3066,8 +3188,9 @@ function animFieldHTML(d){
 }
 function editHTML(d){
   const c=boardCounts(d.board), pl=d.players, fg=TAX.groups.find(g=>g.id==="focus");
-  return `<header class="topbar"><button class="iconbtn" data-cancel aria-label="Annulla">${ico("close")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">${d._new?"Nuovo esercizio":"Modifica esercizio"}</div></header>
+  return `<header class="topbar"><button class="iconbtn" data-cancel aria-label="Annulla">${ico("close")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">${d._new?(d.variantOf?"Nuova variante":"Nuovo esercizio"):"Modifica esercizio"}</div></header>
   <form class="form" id="exform" novalidate>
+    ${d.variantOf?(()=>{const G=exGroups(), h=G.members(G.keyOf(d.variantOf))[0]||Store.byId(d.variantOf); return h?`<p class="vnote">${ico("layers")}<span>Variante di «${esc(h.name||"Senza nome")}»</span></p>`:""})():""}
     <div class="field"><label for="f-name">Nome</label><input class="input big" id="f-name" value="${esc(d.name)}" placeholder="es. 2 contro 1 nel corridoio" maxlength="80" autocomplete="off"><span class="err" id="name-err" hidden>Dai un nome all'esercizio per salvarlo.</span></div>
     <div class="field"><div class="lbl">Lavagna <em>disposizione iniziale</em></div>
       <button type="button" class="boardpick" data-board aria-label="Apri la lavagna">${boardSVG(d.board)}<span class="cta">${ico("board")}${d.board.items.length||(d.board.areas||[]).length?"Modifica lavagna":"Disegna disposizione"}</span></button>
@@ -3128,16 +3251,16 @@ function bindEdit(scr){
       ()=>{ if(S.dirty) Drafts.now(d); else Drafts.clear() });
     if(b.hasAttribute("data-cancel")){
       if(S.dirty&&S.armBack<Date.now()){S.armBack=Date.now()+3000;toast("Modifiche non salvate: tocca di nuovo × per scartarle","close");return}
-      const id=d._new?null:d.id; Drafts.clear(); S.draft=null; S.dirty=false; return id&&Store.byId(id)?go("detail",id,"back"):go("list",null,"back");
+      const id=d._new?(d._from||null):d.id; Drafts.clear(); S.draft=null; S.dirty=false; return id&&Store.byId(id)?go("detail",id,"back"):go("list",null,"back");
     }
     if(b.hasAttribute("data-save")){
       if(!d.name.trim()){const er=$("#name-err");er.hidden=false;$("#f-name").focus();$("#f-name").scrollIntoView({block:"center",behavior:"smooth"});return}
       if(!lock("save")) return;
-      const now=Date.now(), {_new,...ex}=clone(d); ex.name=ex.name.trim(); ex.updatedAt=now; if(_new||!ex.createdAt) ex.createdAt=now; ex.example=false;
+      const now=Date.now(), {_new,_from,...ex}=clone(d); ex.name=ex.name.trim(); ex.updatedAt=now; if(_new||!ex.createdAt) ex.createdAt=now; ex.example=false;
       if(_new) stampNew(ex); else if(S.dirty) stampEdit(ex);
       if(Store.taxKnown){ex.tags=(ex.tags||[]).filter(t=>TAG[t]); ex.focuses=(ex.focuses||[]).filter(f=>FOC[f])} ex.focus=(ex.focuses||[])[0]||null;
       if(!Store.put(ex)){toast("Non riesco a salvare: controlla i campi","close");return}
-      Drafts.clear(); S.draft=null; S.dirty=false; toast(_new?"Esercizio creato":"Modifiche salvate"); go("detail",ex.id,"back");
+      Drafts.clear(); S.draft=null; S.dirty=false; toast(_new?(ex.variantOf?"Variante creata":"Esercizio creato"):"Modifiche salvate"); go("detail",ex.id,"back");
     }
   });
   function rerender(){const y=window.scrollY;const scr2=renderScreen(null);window.scrollTo(0,y);return scr2}
