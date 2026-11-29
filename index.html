@@ -185,6 +185,7 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .d-desc.clamp{max-height:9.6em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
 .linkbtn.d-more{display:inline-flex;margin:-4px 0 12px;font-weight:600;font-size:15px;min-height:32px;align-items:center}
 .textarea.desc{min-height:120px;resize:none;overflow:auto}
+.byline{margin:4px 0 -6px;font-size:13px;line-height:1.4;color:var(--ink-3);overflow-wrap:anywhere}
 .keypoints{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .keypoints li{display:flex;gap:10px;align-items:flex-start}
 .keypoints li::before{content:"";flex:none;width:8px;height:8px;margin-top:8px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
@@ -867,8 +868,26 @@ function extraFields(raw,known){
   }
   return o;
 }
-const EX_KEYS=["id","name","focuses","focus","tags","players","duration","area","description","keyPoints","variations","board","phases","example","createdAt","updatedAt"];
-const PLAY_KEYS=["id","name","situation","zones","description","keyPoints","notes","board","start","phases","v","createdAt","updatedAt"];
+const EX_KEYS=["id","name","focuses","focus","tags","players","duration","area","description","keyPoints","variations","board","phases","example","createdAt","updatedAt","createdBy","editedBy"];
+const PLAY_KEYS=["id","name","situation","zones","description","keyPoints","notes","board","start","phases","v","createdAt","updatedAt","createdBy","editedBy"];
+/* Autore: chi ha creato e chi ha modificato a mano per ultimo, con il nome preso da allenatori/{uid}.nome */
+function cleanWho(w){
+  if(!w||typeof w!=="object"||typeof w.uid!=="string"||!w.uid) return null;
+  return {uid:w.uid.slice(0,128),name:str(w.name,60).trim()||"Allenatore",at:num(w.at,0,0,9e15)};
+}
+const whoFields=raw=>{ const c=cleanWho(raw.createdBy), e=cleanWho(raw.editedBy); return {...(c?{createdBy:c}:{}),...(e?{editedBy:e}:{})} };
+function stampNew(o){ delete o.editedBy; delete o.createdBy; const me=Cloud.me(); if(me) o.createdBy={...me,at:Date.now()}; return o }
+function stampEdit(o){ const me=Cloud.me(); if(me) o.editedBy={...me,at:Date.now()}; return o }
+const MESI=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+const dayLabel=at=>{ const d=new Date(at); return d.getDate()+" "+MESI[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"") };
+function bylineText(o){
+  const c=o.createdBy, e=o.editedBy;
+  if(c&&e&&e.at>(c.at||0)) return `Creato da ${c.name} · modificato ${e.uid===c.uid?"":"da "+e.name+" "}il ${dayLabel(e.at)}`;
+  if(c) return `Creato da ${c.name} il ${dayLabel(c.at||o.createdAt)}`;
+  if(e) return `Modificato da ${e.name} il ${dayLabel(e.at)}`;
+  return "";
+}
+const bylineHTML=o=>{ const t=bylineText(o); return t?`<p class="byline">${esc(t)}</p>`:"" };
 /* Punti chiave e varianti (versioni precedenti) finiscono in coda alla descrizione, con un titoletto.
    Se il testo è già dentro la descrizione non si ripete. */
 function mergeDesc(desc,kp,va){
@@ -890,7 +909,7 @@ function cleanEx(raw,id){
     players:pl?{att:Math.round(num(pl.att,0,0,60)),def:Math.round(num(pl.def,0,0,60)),auto:pl.auto!==false}:autoPlayers(board),
     duration:Math.round(num(raw.duration,10,0,300)),area:str(raw.area,40),
     description:mergeDesc(str(raw.description,16000),str(raw.keyPoints,4000),str(raw.variations,4000)),keyPoints:"",variations:"",board,phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),
-    example:!!raw.example,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15)};
+    example:!!raw.example,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15),...whoFields(raw)};
 }
 const bodyOf=ex=>{const {id,...b}=ex;return b};
 const TEAMS=[{id:"u14",l:"U14"},{id:"u16",l:"U16"},{id:"u18",l:"U18"}];
@@ -932,7 +951,7 @@ function cleanPlay(raw,id){
   const ids=(a,max)=>[...new Set((Array.isArray(a)?a:[]).filter(t=>typeof t==="string"&&ID_RE.test(t)))].slice(0,max);
   return {...extraFields(raw,PLAY_KEYS),id,name:str(raw.name,80),situation:typeof raw.situation==="string"&&ID_RE.test(raw.situation)?raw.situation:null,zones:ids(raw.zones,10),
     description:str(raw.description,8000),keyPoints:str(raw.keyPoints,4000),notes:str(raw.notes,4000),board:cleanBoard(raw.board),
-    start:cleanStart(raw.start),phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),v:3,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15)};
+    start:cleanStart(raw.start),phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),v:3,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15),...whoFields(raw)};
 }
 function cleanLog(raw,id){
   if(!raw||typeof raw!=="object") return null; id=String(id??raw.id??""); if(!ID_RE.test(id)) return null;
@@ -2244,7 +2263,7 @@ const Cloud=(()=>{
   const configured=!!(cfg&&typeof cfg==="object"&&typeof cfg.apiKey==="string"&&cfg.apiKey.length>10&&cfg.projectId&&!/INCOLLA/i.test(JSON.stringify(cfg)));
   const sdk=typeof window.firebase!=="undefined"&&typeof firebase.auth==="function"&&typeof firebase.firestore==="function";
   let auth=null, fs=null, user=null, started=false, onReady=null, deniedCheck=null;
-  const okKey=uid=>"qrt.ok."+uid;
+  const okKey=uid=>"qrt.ok."+uid, nameKey=uid=>"qrt.nome."+uid;
   const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))]);
 
   function init(){
@@ -2273,7 +2292,9 @@ const Cloud=(()=>{
 
   /* l'account è tra gli allenatori autorizzati? (documento allenatori/<uid> creato dalla console) */
   async function allowed(u){
-    try{ const s=await withTimeout(fs.doc("allenatori/"+u.uid).get(),9000); lsSet(okKey(u.uid),!!s.exists); return !!s.exists }
+    try{ const s=await withTimeout(fs.doc("allenatori/"+u.uid).get(),9000); lsSet(okKey(u.uid),!!s.exists);
+      if(s.exists){ const d=s.data()||{}, n=[d.nome,d.Nome,d.name].find(x=>typeof x==="string"&&x.trim()); lsSet(nameKey(u.uid),n?n.trim().slice(0,60):"") }
+      return !!s.exists }
     catch(e){ if(e&&e.code==="permission-denied"){ lsSet(okKey(u.uid),false); return false } return lsGet(okKey(u.uid),null)!==false } // senza rete: vale l'ultima verifica
   }
   function recheck(){
@@ -2377,7 +2398,7 @@ const Cloud=(()=>{
   async function signOut(force){
     try{ S.dirty=false; P.dirty=false }catch{} // all'uscita non si risalvano bozze
     LOCAL_KEYS.forEach(k=>lsDel(k));
-    try{ Object.keys(localStorage).filter(k=>k.startsWith("qrt.ok.")).forEach(k=>localStorage.removeItem(k)) }catch{}
+    try{ Object.keys(localStorage).filter(k=>k.startsWith("qrt.ok.")||k.startsWith("qrt.nome.")).forEach(k=>localStorage.removeItem(k)) }catch{}
     try{ await withTimeout(auth.signOut(),4000) }catch{}
     location.reload();
   }
@@ -2386,7 +2407,13 @@ const Cloud=(()=>{
     await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,cur));
     await u.updatePassword(next);
   }
-  return {boot,db,signOut,changePassword,errText,get email(){return user&&user.email||""},get configured(){return configured},get preview(){return PREVIEW}};
+  function me(){
+    if(PREVIEW) return {uid:"anteprima",name:"Anteprima"};
+    if(!user) return null;
+    const n=lsGet(nameKey(user.uid),"");
+    return {uid:user.uid,name:String(n||(user.email||"").split("@")[0]||"Allenatore").slice(0,60)};
+  }
+  return {boot,db,signOut,changePassword,errText,me,get email(){return user&&user.email||""},get configured(){return configured},get preview(){return PREVIEW}};
 })();
 
 /* ---------- pannello Dati e backup: account ---------- */
@@ -2786,6 +2813,7 @@ function playDetailHTML(p){
     ${p.description?`<div class="section"><h3>Descrizione</h3><p>${esc(p.description)}</p></div>`:""}
     ${kp.length?`<div class="section"><h3>Punti chiave</h3><ul class="keypoints">${kp.map(k=>`<li>${esc(k)}</li>`).join("")}</ul></div>`:""}
     ${p.notes?`<div class="section"><h3>Note</h3><p>${esc(p.notes)}</p></div>`:""}
+    ${bylineHTML(p)}
     <div class="dactions"><button class="btn ghost" data-pdup>${ico("copy")}Duplica</button><button class="btn ghost" data-pdel style="color:var(--danger)">${ico("trash")}Elimina</button></div>
   </div>`;
 }
@@ -2797,10 +2825,10 @@ function bindPlayDetail(scr,p){
     if(b.hasAttribute("data-pedit")) return editPlay(p.id);
     if(b.hasAttribute("data-pboard")){
       const mine=()=>{const dr=PDrafts.get();return dr&&dr.kind==="board"&&dr.d.id===p.id};
-      return openBoardEditor(p.board,nb=>{ Store.putPlays([{...clone(p),board:nb,updatedAt:Date.now()}]); if(mine()) PDrafts.clear(); toast("Disposizione aggiornata") },
+      return openBoardEditor(p.board,nb=>{ const np={...clone(p),board:nb,updatedAt:Date.now()}; if(JSON.stringify(cleanBoard(nb))!==JSON.stringify(p.board)) stampEdit(np); Store.putPlays([np]); if(mine()) PDrafts.clear(); toast("Disposizione aggiornata") },
         nb=>PDrafts.save({...clone(p),board:nb},"board"),()=>{ if(mine()) PDrafts.clear() },{backs:true,views:true});
     }
-    if(b.hasAttribute("data-pdup")){ if(!lock("pdup")) return; const n={...clone(p),id:uid("pl"),name:(p.name||"Schema").slice(0,72)+" (copia)",createdAt:Date.now(),updatedAt:Date.now()}; Store.putPlays([n]); toast("Copia creata"); return pgo("detail",n.id) }
+    if(b.hasAttribute("data-pdup")){ if(!lock("pdup")) return; const n=stampNew({...clone(p),id:uid("pl"),name:(p.name||"Schema").slice(0,72)+" (copia)",createdAt:Date.now(),updatedAt:Date.now()}); Store.putPlays([n]); toast("Copia creata"); return pgo("detail",n.id) }
     if(b.hasAttribute("data-pdel")){ if(!lock("pdel")) return; const copy=clone(p); Store.delPlay(p.id); pgo("list",null,"back");
       toast(`«${(p.name||"Schema").slice(0,40)}» eliminato`,"trash",{label:"Annulla",run:()=>{Store.putPlays([copy]);toast("Schema ripristinato")}}) }
   });
@@ -2905,6 +2933,7 @@ function bindPlayEdit(scr){
       if(!d.name.trim()){$("#pname-err").hidden=false;$("#p-name").focus();$("#p-name").scrollIntoView({block:"center",behavior:"smooth"});return}
       if(!lock("psave")) return;
       const now=Date.now(), {_new,_genKey,...pl}=clone(d); pl.name=pl.name.trim(); pl.updatedAt=now; if(_new||!pl.createdAt) pl.createdAt=now;
+      if(_new) stampNew(pl); else if(P.dirty) stampEdit(pl);
       if(Store.taxKnown){ if(pl.situation&&!PTAG[pl.situation]) pl.situation=null; pl.zones=pl.zones.filter(z=>PTAG[z]) }
       if(!Store.putPlays([pl])){toast("Non riesco a salvare: controlla i campi","close");return}
       PDrafts.clear(); P.draft=null; P.dirty=false; toast(_new?"Schema creato":"Modifiche salvate"); pgo("detail",pl.id,"back");
@@ -2971,6 +3000,7 @@ function detailHTML(ex){
     ${historyHTML(ex)}
     ${ts.length?`<div class="section"><h3>Tag</h3><div class="taglist">${ts.map(t=>`<span class="chip static">${esc(t.l)}</span>`).join("")}</div></div>`:""}
     ${eq.length?`<div class="section"><h3>Materiale</h3><div class="equip">${eq.map(([n,s,p,i])=>`<span>${ico(i)}<b class="mono">${n}</b> ${n===1?s:p}</span>`).join("")}</div></div>`:""}
+    ${bylineHTML(ex)}
     <div class="dactions"><button class="btn ghost" data-dup>${ico("copy")}Duplica</button><button class="btn ghost" data-del style="color:var(--danger)">${ico("trash")}Elimina</button></div>
   </div>`;
 }
@@ -2991,12 +3021,13 @@ function bindDetail(scr,ex){
       const mine=()=>{const dr=Drafts.get();return dr&&dr.kind==="board"&&dr.d.id===ex.id};
       return openBoardEditor(ex.board,nb=>{
         const n={...clone(ex),board:nb,area:syncAreaText(ex.area,ex.board,nb),updatedAt:Date.now()}; if(!n.players||n.players.auto!==false) n.players=autoPlayers(nb);
+        if(JSON.stringify(cleanBoard(nb))!==JSON.stringify(ex.board)) stampEdit(n);
         Store.put(n); if(mine()) Drafts.clear(); toast("Lavagna aggiornata");
       },nb=>Drafts.save({...clone(ex),board:nb},"board"),()=>{ if(mine()) Drafts.clear() });
     }
     if(b.hasAttribute("data-dup")){
       if(!lock("dup")) return;
-      const n={...clone(ex),id:uid("ex"),name:(ex.name||"Esercizio").slice(0,72)+" (copia)",example:false,createdAt:Date.now(),updatedAt:Date.now()};
+      const n=stampNew({...clone(ex),id:uid("ex"),name:(ex.name||"Esercizio").slice(0,72)+" (copia)",example:false,createdAt:Date.now(),updatedAt:Date.now()});
       Store.put(n); toast("Copia creata"); return go("detail",n.id);
     }
     if(b.hasAttribute("data-del")){
@@ -3103,6 +3134,7 @@ function bindEdit(scr){
       if(!d.name.trim()){const er=$("#name-err");er.hidden=false;$("#f-name").focus();$("#f-name").scrollIntoView({block:"center",behavior:"smooth"});return}
       if(!lock("save")) return;
       const now=Date.now(), {_new,...ex}=clone(d); ex.name=ex.name.trim(); ex.updatedAt=now; if(_new||!ex.createdAt) ex.createdAt=now; ex.example=false;
+      if(_new) stampNew(ex); else if(S.dirty) stampEdit(ex);
       if(Store.taxKnown){ex.tags=(ex.tags||[]).filter(t=>TAG[t]); ex.focuses=(ex.focuses||[]).filter(f=>FOC[f])} ex.focus=(ex.focuses||[])[0]||null;
       if(!Store.put(ex)){toast("Non riesco a salvare: controlla i campi","close");return}
       Drafts.clear(); S.draft=null; S.dirty=false; toast(_new?"Esercizio creato":"Modifiche salvate"); go("detail",ex.id,"back");
