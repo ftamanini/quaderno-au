@@ -592,8 +592,14 @@ body{touch-action:manipulation}
 .phn{flex:none;width:28px;height:28px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:600 14px/1 var(--f-mono)}
 .phases b{display:block;font:600 17px/1.25 var(--f-display);padding-top:4px;overflow-wrap:anywhere}
 .phases p{margin:2px 0 0;color:var(--ink-2)}
-.playsoon{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;color:var(--ink-2);font-size:14px}
-.playsoon svg{width:22px;height:22px;color:var(--accent);flex:none}
+.apl.nocap .apl-cap{display:none}
+.phcap{margin-top:-6px;padding:10px 12px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--hi);animation:rise .2s var(--ease)}
+.phcap .pck{display:block;font:600 12px/1.2 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.phcap b{display:block;margin-top:3px;font:600 18px/1.2 var(--f-display);overflow-wrap:anywhere}
+.phcap p{margin:4px 0 0;font-size:15.5px;line-height:1.45;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.phases li{border-radius:10px;transition:background .2s}
+.phases li.now{background:var(--surface-2);margin:-5px -7px;padding:5px 7px}
+.phases li.now .phn{background:var(--hi);color:var(--hi-ink)}
 .phlist{display:flex;flex-direction:column;gap:8px}
 .phlist:empty{display:none}
 .phedit{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);animation:rise .25s var(--ease)}
@@ -1664,7 +1670,10 @@ const PH_DUR=1500, PH_MIN=500, PH_MAX=6000;
 const isPlayerT=t=>t==="att"||t==="sh"||t==="def";
 const easeIO=t=>.5-Math.cos(Math.PI*Math.max(0,Math.min(1,t)))/2;
 const newAnimStep=()=>({id:uid("ph"),title:"",text:"",pos:{},hold:{},ball:null,lines:[],dur:PH_DUR});
-const stepEmpty=p=>!Object.keys(p.pos||{}).length&&!Object.keys(p.hold||{}).length&&!(p.title||"").trim();
+const stepEmpty=p=>!Object.keys(p.pos||{}).length&&!Object.keys(p.hold||{}).length&&!(p.title||"").trim()&&!(p.text||"").trim();
+const hasMoves=phs=>(phs||[]).some(p=>Object.keys(p.pos||{}).length||Object.keys(p.hold||{}).length);
+/* schemi: dopo una fase con descrizione il lettore si ferma il tempo di leggerla */
+const readMs=ph=>{ const t=String(ph&&ph.text||"").trim(); return t?Math.max(1500,Math.min(5000,1000+t.length*35)):350 };
 const animSecs=phs=>(phs||[]).reduce((s,p)=>s+Math.max(PH_MIN,Math.min(PH_MAX,+p.dur||PH_DUR)),0)/1000;
 const fmtSec=v=>String(+(+v).toFixed(1)).replace(".",",");
 function animPlan(board,phases){
@@ -1730,9 +1739,9 @@ function animPlayer(host,board,phases,o={}){
   host.querySelectorAll(":scope>.apl").forEach(x=>x.remove());
   const plan=animPlan(board,phases), v=clampView(board.view), s=1/v.z, SPEEDS=[.5,1,2];
   let speed=lsGet("qtr.animSpeed",1); if(!SPEEDS.includes(speed)) speed=1;
-  const segs=[{k:0,move:false,ms:500}]; plan.durs.forEach((d,i)=>{segs.push({k:i+1,move:true,ms:d});segs.push({k:i+1,move:false,ms:350})});
+  const segs=[{k:0,move:false,ms:500}]; plan.durs.forEach((d,i)=>{segs.push({k:i+1,move:true,ms:d});segs.push({k:i+1,move:false,ms:o.hold?o.hold(phases[i]):350})});
   const total=segs.reduce((a,x)=>a+x.ms,0);
-  const ap=document.createElement("div"); ap.className="apl";
+  const ap=document.createElement("div"); ap.className="apl"+(o.noCap?" nocap":"");
   ap.innerHTML=`<div class="apl-board">${boardSVG({...board,lines:[]},{view:v,under:'<g class="apaths"></g>',label:"Animazione dello svolgimento"})}</div>
     <div class="apl-cap" aria-live="polite"></div><div class="apl-bar" aria-hidden="true"><i></i></div>
     <div class="apl-ctl"><button type="button" data-p="arrows" aria-label="Frecce" aria-pressed="${arrowsOn()}">${ico("run")}</button><button type="button" data-p="toggle" aria-label="Pausa">${ico("pause")}</button><button type="button" data-p="speed" class="mono" aria-label="Velocità">1×</button><button type="button" data-p="close" aria-label="Chiudi l'animazione">${ico("close")}</button></div>`;
@@ -1771,14 +1780,14 @@ function animPlayer(host,board,phases,o={}){
 }
 
 /* ---------- editor delle fasi ---------- */
-function openAnimEditor(board,initial,onDone,onChange,onCancel){
+function openAnimEditor(board,initial,onDone,onChange,onCancel,opts={}){
   board=board&&board.bg==="pitch"?clone(board):cleanBoard(board);
   let phs=clone(initial||[]).map(p=>({...newAnimStep(),...p,pos:{...(p.pos||{})},hold:{...(p.hold||{})},dur:Math.max(PH_MIN,Math.min(PH_MAX,+p.dur||PH_DUR))}));
   const fresh=!phs.length; if(fresh) phs.push(newAnimStep());
   let k=1, sel=null, v=clampView(board.view), raf=0, tw=0, guides=[], snap=!!lsGet("qtr.snap",false), touched=false, armClose=0, player=null, plan=null;
   let drag=null, pan=null, pinch=null, block=false; const pts=new Map(), hist=[], fut=[];
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const el=document.createElement("div"); el.className="editor aeditor"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","Animazione dell'esercizio");
+  const el=document.createElement("div"); el.className="editor aeditor"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label",opts.label||"Animazione dell'esercizio");
   el.innerHTML=`<div class="ebar">
       <button class="iconbtn" data-a="close" aria-label="Esci senza salvare">${ico("close")}</button>
       <button class="snapbtn" data-a="snap" aria-pressed="false" title="Il punto di arrivo va sulla riga o sulla colonna del pezzo più vicino, partenza compresa"><span class="sw" aria-hidden="true"></span>Allinea</button>
@@ -1944,7 +1953,7 @@ function openAnimEditor(board,initial,onDone,onChange,onCancel){
   function stopPlayer(){ if(player){ const pl=player; player=null; pl.close() } }
   function close(save){
     stopPlayer(); stopTween(); document.removeEventListener("keydown",onKey);
-    const out=phs.filter(p=>!stepEmpty(p));
+    const keep=new Set(opts.keep||[]), out=phs.filter(p=>!stepEmpty(p)||keep.has(p.id));
     el.style.animation="down .2s ease forwards"; setTimeout(()=>{el.remove();if(!$(".sheet"))document.body.style.overflow="";if(save) onDone(out); else if(onCancel) onCancel()},190);
   }
   el.addEventListener("click",e=>{
@@ -1971,7 +1980,7 @@ function openAnimEditor(board,initial,onDone,onChange,onCancel){
       if(player){ stopPlayer(); return }
       const out=phs.filter(p=>!stepEmpty(p)); if(!out.length) return;
       sel=null; t.innerHTML=ico("close")+"Chiudi";
-      player=animPlayer($(".bwrap",el),board,out,{onStep:kk=>{ el.querySelectorAll(".atab[data-k]").forEach(x=>x.classList.toggle("playing",+x.dataset.k===kk)) },
+      player=animPlayer($(".bwrap",el),board,out,{hold:opts.hold,onStep:kk=>{ el.querySelectorAll(".atab[data-k]").forEach(x=>x.classList.toggle("playing",+x.dataset.k===kk)) },
         onClose:()=>{ player=null; el.querySelectorAll(".atab.playing").forEach(x=>x.classList.remove("playing")); t.innerHTML=ico("playf")+"Guarda" }});
     }
   });
@@ -2822,7 +2831,7 @@ function playCard(p,i){
       <span class="name">${esc(p.name||"Senza nome")}</span>
       <div class="focus">${sitL(p)?esc(sitL(p)):`<span class="nofocus">Situazione da definire</span>`}</div>
       <div class="meta">${z.length?`<span>${ico("area")}${esc(z.slice(0,2).join(" · "))}${z.length>2?` +${z.length-2}`:""}</span>`:""}
-        <span>${ico("layers")}<span class="mono">${p.phases.length}</span> ${p.phases.length===1?"fase":"fasi"}</span></div>
+        <span>${ico(hasMoves(p.phases)?"playf":"layers")}<span class="mono">${p.phases.length}</span> ${p.phases.length===1?"fase":"fasi"}</span></div>
     </div></button>`;
 }
 function playsListHTML(){
@@ -2905,15 +2914,17 @@ function openPFilters(){
 /* --- dettaglio --- */
 function phasesViewHTML(p){
   return `<div class="section"><h3>Fasi della giocata</h3>
-    ${p.phases.length?`<ol class="phases">${p.phases.map((ph,i)=>`<li><span class="phn">${i+1}</span><div><b>${esc(ph.title||"Fase "+(i+1))}</b>${ph.text?`<p>${esc(ph.text)}</p>`:""}</div></li>`).join("")}</ol>`:`<p class="muted">Nessuna fase ancora. Aggiungile dalla modifica dello schema.</p>`}
-    <div class="playsoon">${ico("play")}<span>Il tasto Play, con le pedine che si muovono fase per fase, arriva con il prossimo passo.</span></div></div>`;
+    ${p.phases.length?`<ol class="phases">${p.phases.map((ph,i)=>`<li data-phi="${i+1}"><span class="phn">${i+1}</span><div><b>${esc(ph.title||"Fase "+(i+1))}</b>${ph.text?`<p>${esc(ph.text)}</p>`:""}</div></li>`).join("")}</ol>`:`<p class="muted">Nessuna fase ancora. Aggiungile dalla modifica dello schema.</p>`}</div>`;
 }
 function playDetailHTML(p){
   const z=zoneLs(p), kp=(p.keyPoints||"").split("\n").map(s=>s.trim()).filter(Boolean);
   return `<header class="topbar"><button class="iconbtn" data-pback aria-label="Torna agli schemi">${ico("back")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">Schema</div>
     <button class="iconbtn" data-pedit aria-label="Modifica schema">${ico("edit")}</button></header>
   <div class="detail">
-    <div class="boardframe bfwrap"><button class="bfopen" data-pboard aria-label="Modifica disposizione iniziale">${boardSVG(p.board,{label:"Disposizione iniziale di "+(p.name||"schema")})}<span class="edit-hint">${ico("edit")}Lavagna</span></button>${(p.board.lines||[]).length?arrowsBtn():""}</div>
+    <div class="boardframe bfwrap"><button class="bfopen" data-pboard aria-label="Modifica disposizione iniziale">${boardSVG(p.board,{label:"Disposizione iniziale di "+(p.name||"schema")})}<span class="edit-hint">${ico("edit")}Lavagna</span></button>
+      ${hasMoves(p.phases)?`<button class="bfplay" data-pplay>${ico("playf")}Guarda <span>· ${p.phases.length} ${p.phases.length===1?"fase":"fasi"}</span></button>`:""}
+      ${(p.board.lines||[]).length?arrowsBtn():""}</div>
+    <div class="phcap" id="phcap" aria-live="polite" hidden></div>
     <div><h2 class="d-title">${esc(p.name||"Senza nome")}</h2>
       <div class="d-focuses">${sitL(p)?`<span class="fchip">${ico("play")}${esc(sitL(p))}</span>`:`<span class="fchip none">${ico("play")}Situazione da definire</span>`}${z.map(l=>`<span class="fchip zone">${ico("area")}${esc(l)}</span>`).join("")}</div></div>
     ${phasesViewHTML(p)}
@@ -2926,7 +2937,15 @@ function playDetailHTML(p){
 }
 function bindPlayDetail(scr,p){
   scr.addEventListener("click",e=>{
-    const b=e.target.closest("button"); if(!b) return;
+    const b=e.target.closest("button"); if(!b||b.closest(".apl")) return;
+    if(b.hasAttribute("data-pplay")){
+      const cap=$("#phcap",scr), lis=[...scr.querySelectorAll(".phases li[data-phi]")], n=p.phases.length;
+      const show=kk=>{ lis.forEach(li=>li.classList.toggle("now",+li.dataset.phi===kk)); const ph=kk>0?p.phases[kk-1]:null, ti=ph?(ph.title||"").trim():"", tx=ph?(ph.text||"").trim():"";
+        cap.innerHTML=`<span class="pck">${kk===0?"Inizio":`Fase ${kk} di ${n}`}</span>${ti?`<b>${esc(ti)}</b>`:""}${tx?`<p>${esc(tx)}</p>`:""}`; cap.hidden=false };
+      return animPlayer(b.closest(".boardframe"),p.board,p.phases,{hold:readMs,noCap:true,onStep:show,
+        onClose:()=>{ cap.hidden=true; lis.forEach(li=>li.classList.remove("now")) },
+        restatic:on=>boardSVG(p.board,{arrows:on,label:"Disposizione iniziale di "+(p.name||"schema")})});
+    }
     if(b.hasAttribute("data-pback")) return pgo("list",null,"back");
     if(b.hasAttribute("data-arrows")) return toggleArrows(b,p.board,{label:"Disposizione iniziale di "+(p.name||"schema")});
     if(b.hasAttribute("data-pedit")) return editPlay(p.id);
@@ -2970,6 +2989,15 @@ function phaseEditHTML(ph,i,n){
       <button type="button" class="iconbtn sm" data-phdel="${i}" aria-label="Elimina la fase ${i+1}">${ico("trash")}</button></div>
     <textarea class="textarea sm" id="ph-x-${i}" data-phf="text" data-i="${i}" placeholder="Chi si muove, chi riceve, dove si attacca" aria-label="Descrizione fase ${i+1}">${esc(ph.text)}</textarea></div>`;
 }
+function playPhasesFieldHTML(d){
+  const n=d.phases.length, mv=hasMoves(d.phases), can=d.board.items.some(i=>isPlayerT(i.t)||i.t==="ball");
+  return `<div class="field animfield"><div class="lbl">Fasi della giocata <em>${n} ${n===1?"fase":"fasi"}${mv?` · ${fmtSec(animSecs(d.phases))} s`:""}</em></div>
+      ${mv?`<div class="boardframe bfwrap animprev"><div class="bfopen">${boardSVG(d.board,{under:arrowsOn()?allPathsSVG(d.board,d.phases):""})}</div><button type="button" class="bfplay" data-pplay>${ico("playf")}Guarda <span>· ${n} ${n===1?"fase":"fasi"}</span></button></div>`:""}
+      <button type="button" class="btn ghost block" data-panim${can?"":" disabled"}>${ico(mv?"edit":"playf")}${mv?"Modifica i movimenti":"Anima le fasi"}</button>
+      <div class="phlist">${d.phases.map((ph,i)=>phaseEditHTML(ph,i,n)).join("")}</div>
+      <button type="button" class="btn ghost block" data-phadd>${ico("plus")}Aggiungi fase</button>
+      <span class="auto-note">${can?"Sono le stesse fasi dell'animazione: con «Anima le fasi» trascini i giocatori dove arrivano e passi la palla trascinandola su un compagno; qui scrivi titolo e descrizione, che compaiono sotto il campo quando guardi lo schema.":"Prima metti i giocatori sulla lavagna: l'animazione parte da lì. Intanto puoi scrivere le fasi."}</span></div>`;
+}
 function playEditHTML(d){
   const sg=pGroup("sit"), zg=pGroup("zona"), c=boardCounts(d.board);
   return `<header class="topbar"><button class="iconbtn" data-pcancel aria-label="Annulla">${ico("close")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">${d._new?"Nuovo schema":"Modifica schema"}</div></header>
@@ -2981,10 +3009,7 @@ function playEditHTML(d){
       <div class="boardsum"><span><b>${c.att+c.sh}</b> in attacco</span><span><b>${c.def}</b> in difesa</span></div></div>
     <div class="field"><div class="lbl">${esc(sg.l)} <em>una</em></div><div class="chipwrap">${pChips(sg,id=>d.situation===id,"data-psit")}</div></div>
     <div class="field"><div class="lbl">${esc(zg.l)} <em>una o più, oppure tutto il campo</em></div><div class="chipwrap">${pChips(zg,id=>d.zones.includes(id),"data-pzone")}</div></div>
-    <div class="field"><div class="lbl">Fasi della giocata <em>${d.phases.length} ${d.phases.length===1?"fase":"fasi"}</em></div>
-      <div class="phlist">${d.phases.map((ph,i)=>phaseEditHTML(ph,i,d.phases.length)).join("")}</div>
-      <button type="button" class="btn ghost block" data-phadd>${ico("plus")}Aggiungi fase</button>
-      <span class="auto-note">Per ora ogni fase è un titolo con una descrizione. Le posizioni delle pedine e il tasto Play si aggiungeranno qui.</span></div>
+    ${playPhasesFieldHTML(d)}
     <div class="field"><label for="p-desc">Descrizione</label><textarea class="textarea" id="p-desc" placeholder="Obiettivo del lancio, quando si chiama, cosa cerca">${esc(d.description)}</textarea></div>
     <div class="field"><label for="p-kp">Punti chiave <em>uno per riga</em></label><textarea class="textarea" id="p-kp" placeholder="Timing della corsa del 12&#10;Passaggio piatto e veloce">${esc(d.keyPoints)}</textarea></div>
     <div class="field"><label for="p-notes">Note</label><textarea class="textarea" id="p-notes" placeholder="Varianti, contro chi ha funzionato, cosa correggere">${esc(d.notes)}</textarea></div>
@@ -3000,8 +3025,8 @@ function bindPlayEdit(scr){
   scr.addEventListener("input",e=>{const t=e.target; if(t.dataset&&t.dataset.phf){const ph=d.phases[+t.dataset.i]; if(ph){ph[t.dataset.phf]=t.value;mark()}}});
   $("#pform",scr).addEventListener("submit",e=>e.preventDefault());
   scr.addEventListener("click",e=>{
-    const b=e.target.closest("button"); if(!b) return;
-    const changeStart=fn=>{ if(!pristine(d)&&(P.armGen||0)<Date.now()){ P.armGen=Date.now()+3000; toast("Hai modificato la lavagna: tocca di nuovo per sostituirla","close"); return } P.armGen=0; fn(); applyStart(d); syncSituation(d); mark(); rerender() };
+    const b=e.target.closest("button"); if(!b||b.closest(".apl")) return;
+    const changeStart=fn=>{ const mv=hasMoves(d.phases); if((!pristine(d)||mv)&&(P.armGen||0)<Date.now()){ P.armGen=Date.now()+3000; toast(mv?"Lo schema ha già i movimenti: tocca di nuovo per cambiare la disposizione (le fasi restano)":"Hai modificato la lavagna: tocca di nuovo per sostituirla","close"); return } P.armGen=0; fn(); applyStart(d); syncSituation(d); mark(); rerender() };
     const st=()=>({...START_DEF,...(d.start||{})});
     if(b.dataset.stype){const v=b.dataset.stype; return changeStart(()=>{d.start=d.start?{...st(),type:v}:{type:v,side:START_SIDE[v],def:true}; if(v==="lineout"&&d.start.side==="c") d.start.side="l"})}
     if(b.dataset.sside){const v=b.dataset.sside; return changeStart(()=>{d.start={...st(),side:v}})}
@@ -3025,6 +3050,10 @@ function bindPlayEdit(scr){
       inp.addEventListener("blur",()=>{ if(!done) commit() });
       return;
     }
+    if(b.hasAttribute("data-panim")) return openAnimEditor(d.board,d.phases,
+      phs=>{ d.phases=phs; mark(); rerender() }, phs=>PDrafts.save({...d,phases:phs}), ()=>{ if(P.dirty) PDrafts.now(d); else PDrafts.clear() },
+      {label:"Animazione dello schema",keep:d.phases.map(p=>p.id),hold:readMs});
+    if(b.hasAttribute("data-pplay")) return animPlayer(b.closest(".boardframe"),d.board,d.phases,{hold:readMs});
     if(b.hasAttribute("data-phadd")){ d.phases.push(newPhase(d.phases.length)); mark(); return rerender("#ph-t-"+(d.phases.length-1)) }
     if(b.dataset.phup!==undefined){const i=+b.dataset.phup; if(i>0){[d.phases[i-1],d.phases[i]]=[d.phases[i],d.phases[i-1]];mark();rerender()} return}
     if(b.dataset.phdown!==undefined){const i=+b.dataset.phdown; if(i<d.phases.length-1){[d.phases[i+1],d.phases[i]]=[d.phases[i],d.phases[i+1]];mark();rerender()} return}
