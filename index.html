@@ -596,7 +596,7 @@ body{touch-action:manipulation}
 .pbteam{padding:0 16px 6px}
 .tlfield{gap:8px}
 .tlrow{display:flex;align-items:center;gap:10px}
-.tlrow .tll{flex:none;width:78px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.tlrow .tll{flex:none;width:80px;font-size:14px;font-weight:600;color:var(--ink-2)}
 .tlrow .seg{flex:1;min-width:0}.tlrow .seg button{flex:1;height:38px}
 .cattabs{display:flex;gap:6px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none}
 .cattabs::-webkit-scrollbar{display:none}
@@ -926,7 +926,7 @@ function cleanBoard(b){
   const lines=(Array.isArray(b.lines)?b.lines:[]).slice(0,250).filter(l=>l&&ID_RE.test(String(l.id))&&(l.t==="run"||l.t==="pass")).map(l=>({id:String(l.id),t:l.t,
     x1:num(l.x1,0,0,400),y1:num(l.y1,0,0,300),x2:num(l.x2,0,0,400),y2:num(l.y2,0,0,300)}));
   const v=b.view&&typeof b.view==="object"?b.view:DEF_VIEW, cv=clampView({x:num(v.x,200,0,400),y:num(v.y,150,0,300),z:num(v.z,1,1,ZMAX)});
-  return {bg:"pitch",items,lines,areas,view:{x:+cv.x.toFixed(1),y:+cv.y.toFixed(1),z:+cv.z.toFixed(3)}};
+  return {bg:"pitch",items,lines,areas,view:{x:+cv.x.toFixed(1),y:+cv.y.toFixed(1),z:+cv.z.toFixed(3)},...(b.half==="own"?{half:"own"}:{})};
 }
 /* Campi che questa versione non conosce (scritti da una versione più nuova): si conservano così come sono,
    così un telefono rimasto indietro non li cancella quando salva. */
@@ -997,6 +997,7 @@ function cleanPhase(p,i){
     ball:typeof p.ball==="string"&&ID_RE.test(p.ball)?p.ball:null,lines:cleanBoard({lines:p.lines}).lines,dur:Math.round(num(p.dur,1500,200,10000))};
 }
 const cleanStart=s=>!s||typeof s!=="object"?null
+  :s.type==="sch"?{type:"sch",kick:["kickoff","meta","22"].includes(s.kick)?s.kick:"kickoff",side:["l","c","r"].includes(s.side)?s.side:"c",def:s.def!==false}
   :s.type==="tl"?{type:"tl",n:[4,5,6,7].includes(+s.n)?+s.n:7,jump:["f","c","b"].includes(s.jump)?s.jump:"f",side:s.side==="r"?"r":"l",def:s.def!==false,backs:!!s.backs}
   :["scrum","lineout","ruck"].includes(s.type)?{type:s.type,side:["l","c","r"].includes(s.side)&&!(s.type==="lineout"&&s.side==="c")?s.side:"l",def:s.def!==false}:null;
 /* Schemi salvati prima dell'inversione (attacco verso il basso): capovolti una volta, attacco verso l'alto */
@@ -1262,7 +1263,8 @@ function upgradeBoard(b){
 }
 
 const f2=n=>(+n).toFixed(2);
-function bgSVG(v){
+/* own = la nostra metà campo: in alto la metà campo, in basso la nostra linea di meta (si attacca sempre verso l'alto) */
+function bgSVG(v,own){
   const s=1/v.z, r=viewRect(v);
   const TX=(x,y,t,a="start")=>`<text x="${f2(x)}" y="${f2(y)}" text-anchor="${a}" fill="rgba(255,255,255,.62)" font-family="IBM Plex Mono,monospace" font-size="${f2(9*s)}">${t}</text>`;
   const ln=(x1,x2,y1,y2,st)=>`<line x1="${f2(x1)}" x2="${f2(x2)}" y1="${f2(y1)}" y2="${f2(y2)}" ${st}/>`;
@@ -1270,18 +1272,20 @@ function bgSVG(v){
   let o="";
   for(let i=0;i<10;i++) o+=`<rect x="0" y="${i*30}" width="${BW}" height="30" style="fill:${i%2?"var(--pitch-2)":"var(--pitch)"}"/>`;
   const x0=W.x(0), x1=W.x(70), yT=W.y(0), yH=W.y(50);
-  o+=`<rect x="0" y="0" width="${BW}" height="${yT}" fill="rgba(0,0,0,.14)"/>`;
+  o+=own?`<rect x="0" y="${yH}" width="${BW}" height="${f2(BH-yH)}" fill="rgba(0,0,0,.14)"/>`:`<rect x="0" y="0" width="${BW}" height="${yT}" fill="rgba(0,0,0,.14)"/>`;
   o+=`<rect x="${x0}" y="${yT}" width="${f2(x1-x0)}" height="${f2(yH-yT)}" ${L}/>`;
-  o+=ln(x0,x1,W.y(40),W.y(40),D)+ln(x0,x1,W.y(22),W.y(22),L)+ln(x0,x1,W.y(5),W.y(5),D);
+  o+=own?ln(x0,x1,W.y(10),W.y(10),D)+ln(x0,x1,W.y(28),W.y(28),L)+ln(x0,x1,W.y(45),W.y(45),D)
+        :ln(x0,x1,W.y(40),W.y(40),D)+ln(x0,x1,W.y(22),W.y(22),L)+ln(x0,x1,W.y(5),W.y(5),D);
   [5,15,55,65].forEach(m=>o+=ln(W.x(m),W.x(m),yT,yH,D+' opacity=".7"'));
   const cx=W.x(35), pw=2.8*KM;
-  o+=`<path d="M${f2(cx-pw)} ${f2(yT-9)}V${f2(yT)}M${f2(cx+pw)} ${f2(yT-9)}V${f2(yT)}M${f2(cx-pw)} ${f2(yT-4)}H${f2(cx+pw)}" stroke="#fff" stroke-width="${f2(2.4*s)}" fill="none"/>`;
+  o+=own?`<path d="M${f2(cx-pw)} ${f2(yH+9)}V${f2(yH)}M${f2(cx+pw)} ${f2(yH+9)}V${f2(yH)}M${f2(cx-pw)} ${f2(yH+4)}H${f2(cx+pw)}" stroke="#fff" stroke-width="${f2(2.4*s)}" fill="none"/>`
+    :`<path d="M${f2(cx-pw)} ${f2(yT-9)}V${f2(yT)}M${f2(cx+pw)} ${f2(yT-9)}V${f2(yT)}M${f2(cx-pw)} ${f2(yT-4)}H${f2(cx+pw)}" stroke="#fff" stroke-width="${f2(2.4*s)}" fill="none"/>`;
   /* scritte sempre dentro l'inquadratura */
   const xr=Math.min(x1,r.x1)-6*s;
-  [[40,"10"],[22,"22"],[5,"5"],[0,"META"]].forEach(([d,t])=>{const y=W.y(d)+11*s; if(y<=r.y1-2*s&&y>=r.y0+8*s) o+=TX(xr,y,t,"end")});
+  (own?[[10,"10"],[28,"22"],[45,"5"],[50,"NOSTRA META",-1]]:[[40,"10"],[22,"22"],[5,"5"],[0,"META"]]).forEach(([d,t,up])=>{const y=W.y(d)+(up?-4:11)*s; if(y<=r.y1-2*s&&y>=r.y0+8*s) o+=TX(xr,y,t,"end")});
   if(v.z>=1.4){ const yt=Math.max(yT,r.y0)+11*s; // in alto, così in basso resta libera la scala in metri
     [[5,"5 m","start"],[15,"15 m","start"],[55,"15 m","end"],[65,"5 m","end"]].forEach(([m,t,a])=>{const x=W.x(m); if(x>=r.x0&&x<=r.x1) o+=TX(x+(a==="start"?4:-4)*s,yt,t,a)}) }
-  const ym=yH-5*s; if(ym>=r.y0+8*s&&ym<=r.y1) o+=TX(Math.max(r.x0+40*s,Math.min(r.x1-40*s,200)),ym,"METÀ CAMPO","middle");
+  const ym=own?yT+11*s:yH-5*s; if(ym>=r.y0+8*s&&ym<=r.y1) o+=TX(Math.max(r.x0+40*s,Math.min(r.x1-40*s,200)),ym,"METÀ CAMPO","middle");
   return o;
 }
 function areaSVG(a,s,o={}){
@@ -1332,7 +1336,7 @@ function boardSVG(b,o={}){
   const order={cone:0,shield:1,def:2,att:3,sh:3,ball:4};
   const items=[...(b.items||[])].sort((a,c)=>(order[a.t]??0)-(order[c.t]??0)).map(it=>itemSVG(it,{edit:o.edit,sel:o.sel===it.id,fresh:o.fresh===it.id,s})).join("");
   const label=o.label?` role="img" aria-label="${esc(o.label)}"`:' aria-hidden="true"';
-  return `<svg viewBox="${f2(r.x0)} ${f2(r.y0)} ${f2(r.x1-r.x0)} ${f2(r.y1-r.y0)}" preserveAspectRatio="xMidYMid meet"${label}${o.id?` id="${o.id}"`:""}><g class="bg">${bgSVG(v)}</g><g class="areas">${areas}</g>${o.under||""}<g class="lines">${lines}</g><g class="items">${items}</g>${o.preview?`<g class="guides"></g><g class="preview"></g>`:""}</svg>`;
+  return `<svg viewBox="${f2(r.x0)} ${f2(r.y0)} ${f2(r.x1-r.x0)} ${f2(r.y1-r.y0)}" preserveAspectRatio="xMidYMid meet"${label}${o.id?` id="${o.id}"`:""}><g class="bg">${bgSVG(v,b.half==="own")}</g><g class="areas">${areas}</g>${o.under||""}<g class="lines">${lines}</g><g class="items">${items}</g>${o.preview?`<g class="guides"></g><g class="preview"></g>`:""}</svg>`;
 }
 function boardCounts(b){
   const c={att:0,sh:0,def:0,cone:0,ball:0,shield:0};
@@ -2854,8 +2858,30 @@ function touchePreset(s,zones){
   const pad=wide?3:1.6, r=items.reduce((a,it)=>unionRect(a,{x0:it.x-pad*KM,y0:it.y-pad*KM,x1:it.x+pad*KM,y1:it.y+pad*KM}),null);
   return cleanBoard({bg:"pitch",items,lines,areas:[],view:fitRect(r,.06)});
 }
+/* Schieramenti in ricezione: i 15 numerati, il pallone dove calciano gli avversari e la traiettoria del calcio.
+   Calcio d'inizio: la nostra metà (metà campo in alto, nostra meta in basso). Rinvii: la loro metà, come gli altri schemi.
+   d = metri dalla linea in alto (metà campo o loro meta). */
+const SCH_DEF={type:"sch",kick:"kickoff",side:"c",def:true};
+const SCH_KICKS=[["kickoff","Calcio d'inizio"],["meta","Dalla linea di meta"],["22","Dai 22"]];
+const SCH_TYPE={"sch-kickoff":"kickoff","sch-meta":"meta","sch-22":"22"};
+function schPreset(s){
+  const own=s.kick==="kickoff", K=s.kick==="22"?22:0, F=s.kick==="22"?31:s.kick==="meta"?22:11, items=[], lines=[];
+  const sh={l:-7,c:0,r:7}[s.side]||0, land={l:16,c:35,r:54}[s.side]||35, cx=m=>Math.max(3,Math.min(67,m));
+  const add=(id,t,xm,d,n)=>{ const it={id,t,x:FX(cx(xm)),y:FY(Math.min(49,d))}; if(n!=null) it.n=n; items.push(it) };
+  const sec=s.kick==="22"?7:8, deep=s.kick==="22"?13:16;
+  [[1,9],[4,14],[3,19],[6,51],[5,56],[7,61]].forEach(([n,x])=>add("a"+n,"att",x+sh,F,n));
+  add("a2","att",27+sh,F+sec,2); add("a8","att",43+sh,F+sec,8);
+  add("a9","sh",35+sh*.6,F+sec-3,null);
+  add("a10","att",35+sh*.4,F+deep-3,10); add("a12","att",20,F+deep,12); add("a13","att",50,F+deep,13);
+  add("a11","att",8,F+deep+5,11); add("a14","att",62,F+deep+5,14); add("a15","att",35,F+deep+7,15);
+  if(s.def!==false){ [12,19,26,44,51,58].forEach((x,i)=>add("d"+(i+1),"def",x,K+(own?1.2:1.5),null)); add("dk","def",33,K+(own?1.2:1.5),null) }
+  add("ball","ball",35,K+(own?1.4:1.8));
+  lines.push({id:"l-calcio",t:"pass",x1:FX(35),y1:FY(K+(own?2.2:2.6)),x2:FX(land),y2:FY(F-2.5)});
+  return cleanBoard({bg:"pitch",items,lines,areas:[],view:DEF_VIEW,...(own?{half:"own"}:{})});
+}
 function backsPreset(start,zones){
   const s=start||START_DEF;
+  if(s.type==="sch") return schPreset(s);
   if(s.type==="tl") return touchePreset(s,zones);
   if(s.type==="ruck") return ruckPreset(s,zones);
   const sh=START_SHAPES[s.type]||START_SHAPES.lineout, side=s.type==="lineout"&&s.side==="c"?"l":s.side;
@@ -2879,7 +2905,10 @@ const boardKey=b=>{const c=cleanBoard(b);return JSON.stringify([c.items,c.lines,
 const pristine=d=>(!d.board.items.length&&!d.board.lines.length)||(!!d._genKey&&boardKey(d.board)===d._genKey);
 function applyStart(d){ d.board=backsPreset(d.start,d.zones); d._genKey=boardKey(d.board) }
 /* la situazione segue la partenza finché non ne scegli a mano una diversa */
-function syncSituation(d){ if(d.cat&&d.cat!=="lanci") return; if(d.start&&d.start.type==="tl") return; const m=START_SIT[d.start&&d.start.type], auto=Object.values(START_SIT); if(m&&PTAG[m]&&(!d.situation||auto.includes(d.situation))) d.situation=m }
+/* negli schieramenti il tipo segue il calcio finché non ne scegli a mano uno diverso */
+function syncSchType(d){ if(d.cat!=="schieramenti"||!d.start||d.start.type!=="sch") return; const id=Object.keys(SCH_TYPE).find(k=>SCH_TYPE[k]===d.start.kick);
+  if(id&&PTAG[id]&&(!d.situation||d.situation in SCH_TYPE)) d.situation=id }
+function syncSituation(d){ syncSchType(d); if(d.cat&&d.cat!=="lanci") return; if(d.start&&(d.start.type==="tl"||d.start.type==="sch")) return; const m=START_SIT[d.start&&d.start.type], auto=Object.values(START_SIT); if(m&&PTAG[m]&&(!d.situation||auto.includes(d.situation))) d.situation=m }
 function startHTML(d){
   const s=d.start, note=!s?"Scegli una partenza per avere la disposizione tipo, oppure disegna la lavagna da zero."
     :pristine(d)?(s.type==="ruck"?"Zoom sul punto d'incontro con il 9 e i primi quattro. La lavagna segue queste scelte finché non la modifichi a mano; per vedere tutto il campo riduci lo zoom nella lavagna.":"La lavagna segue queste scelte finché non la modifichi a mano: poi sistemi le posizioni nel dettaglio.")
@@ -2888,6 +2917,17 @@ function startHTML(d){
     <div class="seg st-seg" role="group" aria-label="Fase di partenza">${START_TYPES.map(([id,l])=>`<button type="button" data-stype="${id}" aria-pressed="${!!s&&s.type===id}">${l}</button>`).join("")}</div>
     ${s?`<div class="seg st-seg" role="group" aria-label="Lato del campo">${[["l","Sinistra"],["c","Centro"],["r","Destra"]].map(([id,l])=>`<button type="button" data-sside="${id}" aria-pressed="${s.side===id}"${s.type==="lineout"&&id==="c"?" disabled":""}>${l}</button>`).join("")}</div>
     <div class="chipwrap"><button type="button" class="chip" data-sdef aria-pressed="${s.def!==false}">Difesa avversaria</button></div>`:""}
+    <span class="auto-note">${note}</span></div>`;
+}
+function schHTML(d){
+  const s=d.start&&d.start.type==="sch"?d.start:null;
+  const note=!s?"Scegli il calcio: la lavagna si prepara da sola.":pristine(d)?(s.kick==="kickoff"?"La nostra metà campo, con la nostra meta in basso: il calcio arriva da metà campo.":"La loro metà campo, con la loro meta in alto: il calcio arriva "+(s.kick==="22"?"dai loro 22.":"dalla loro linea di meta."))+" La lavagna segue queste scelte finché non la modifichi a mano."
+    :"Hai già sistemato la lavagna a mano: toccando una scelta qui sopra la sostituisci con la disposizione tipo.";
+  const seg=(lab,attr,opts,cur)=>`<div class="tlrow"><span class="tll">${lab}</span><div class="seg" role="group" aria-label="${lab}">${opts.map(([v,l])=>`<button type="button" ${attr}="${v}" aria-pressed="${!!s&&String(cur)===String(v)}">${l}</button>`).join("")}</div></div>`;
+  return `<div class="field tlfield"><div class="lbl">Ricezione <em>i 15 numerati</em></div>
+    ${seg("Calcio","data-sck",SCH_KICKS,s&&s.kick)}
+    ${seg("Arriva a","data-scs",[["l","Sinistra"],["c","Centro"],["r","Destra"]],s&&s.side)}
+    <div class="chipwrap"><button type="button" class="chip" data-scd aria-pressed="${!s||s.def!==false}">Avversari che inseguono</button></div>
     <span class="auto-note">${note}</span></div>`;
 }
 function toucheHTML(d){
@@ -3086,14 +3126,14 @@ const START_INFO={lineout:"Touche a sinistra · tutti i trequarti",scrum:"Mischi
 function newPlay(){
   if(!lock("pnew")||$(".sheet")) return;
   if(P.cat==="touche") return createPlay("tl");
-  if(P.cat!=="lanci") return createPlay(null);   // la disposizione tipo degli schieramenti arriva nel prossimo passo
+  if(P.cat==="schieramenti") return createPlay("sch");
   const opt=([id,l])=>`<button type="button" class="stopt" data-stp="${id}"><span class="th">${boardSVG(backsPreset({type:id,side:START_SIDE[id],def:true},[]))}</span><span class="tx"><b>${l}</b><small>${START_INFO[id]}</small></span>${ico("fwd")}</button>`;
   openSheet({title:"Da dove parte?",
     body:`<div class="startpick">${START_TYPES.map(opt).join("")}</div><button type="button" class="sheet-link" data-st0>${ico("board")}Altra situazione: lavagna vuota</button>`,
     mount:(sh,close)=>sh.addEventListener("click",e=>{ const b=e.target.closest("[data-stp],[data-st0]"); if(!b) return; const t=b.dataset.stp||null; close(); createPlay(t) })});
 }
 function createPlay(type){
-  const start=type==="tl"?{...TOUCHE_DEF}:type?{type,side:START_SIDE[type],def:true}:null;
+  const start=type==="tl"?{...TOUCHE_DEF}:type==="sch"?{...SCH_DEF}:type?{type,side:START_SIDE[type],def:true}:null;
   P.draft={id:uid("pl"),name:"",situation:null,zones:[],description:"",keyPoints:"",notes:"",start,board:emptyBoard(),phases:[],v:3,cat:P.cat,team:P.team,_new:true};
   if(start){ applyStart(P.draft); syncSituation(P.draft) }
   P.dirty=false; pgo("edit",P.draft.id);
@@ -3129,11 +3169,11 @@ function playEditHTML(d){
     <div class="field"><div class="lbl">Categoria</div><div class="chipwrap">${PB_CATS.map(c=>`<button type="button" class="chip" data-edcat="${c.id}" aria-pressed="${d.cat===c.id}">${esc(c.l)}</button>`).join("")}</div></div>
     <div class="field"><div class="lbl">Tipo <em>uno</em></div><div class="chipwrap">${pChips(sg,id=>d.situation===id,"data-psit")}</div></div>
     <div class="field"><div class="lbl">${esc(zg.l)} <em>una o più, oppure tutto il campo</em></div><div class="chipwrap">${pChips(zg,id=>d.zones.includes(id),"data-pzone")}</div></div>
-    ${d.cat==="lanci"?startHTML(d):d.cat==="touche"?toucheHTML(d):""}
+    ${d.cat==="lanci"?startHTML(d):d.cat==="touche"?toucheHTML(d):d.cat==="schieramenti"?schHTML(d):""}
     <div class="field"><div class="lbl">Disposizione iniziale <em>tocca per sistemare le posizioni</em></div>
       <button type="button" class="boardpick" data-pboard aria-label="Apri la lavagna">${boardSVG(d.board)}<span class="cta">${ico("board")}${d.board.items.length||(d.board.areas||[]).length?"Modifica lavagna":"Disegna disposizione"}</span></button>
       <div class="boardsum"><span><b>${c.att+c.sh}</b> in attacco</span><span><b>${c.def}</b> in difesa</span></div>
-      ${d.cat==="schieramenti"?`<span class="auto-note">La disposizione tipo degli Schieramenti arriva con il prossimo aggiornamento: per ora disegnala sulla lavagna.</span>`:""}</div>
+</div>
     ${playPhasesFieldHTML(d)}
     <div class="field"><label for="p-desc">Descrizione breve <em>due o tre righe, la legge anche un ragazzo</em></label><textarea class="textarea" id="p-desc" placeholder="Obiettivo, quando si chiama, cosa cerca">${esc(d.description)}</textarea></div>
     <div class="field"><label for="p-kp">Punti chiave <em>uno per riga</em></label><textarea class="textarea" id="p-kp" placeholder="Timing della corsa del 12&#10;Passaggio piatto e veloce">${esc(d.keyPoints)}</textarea></div>
@@ -3162,13 +3202,18 @@ function bindPlayEdit(scr){
     if(b.dataset.edteam){ d.team=b.dataset.edteam; mark(); scr.querySelectorAll("[data-edteam]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.edteam===d.team))); return }
     if(b.dataset.edcat){ const v=b.dataset.edcat; if(v===d.cat) return; const was=pristine(d); d.cat=v; const t=PTAG[d.situation]; if(t&&t.g!==PB_CAT[v].g) d.situation=null;
       if(v==="touche"&&!(d.start&&d.start.type==="tl")){ d.start={...TOUCHE_DEF}; if(was&&!hasMoves(d.phases)) applyStart(d) }
-      else if(v==="lanci"&&d.start&&d.start.type==="tl") d.start=null;
+      else if(v==="schieramenti"&&!(d.start&&d.start.type==="sch")){ d.start={...SCH_DEF}; if(was&&!hasMoves(d.phases)) applyStart(d); syncSchType(d) }
+      else if(v==="lanci"&&d.start&&(d.start.type==="tl"||d.start.type==="sch")) d.start=null;
       if(v==="lanci") syncSituation(d); mark(); return rerender() }
+    if(b.dataset.sck||b.dataset.scs||b.hasAttribute("data-scd")) return changeStart(()=>{
+      const s={...SCH_DEF,...(d.start&&d.start.type==="sch"?d.start:{})}; d.start=s;
+      if(b.dataset.sck) s.kick=b.dataset.sck; else if(b.dataset.scs) s.side=b.dataset.scs; else s.def=s.def===false });
     if(b.dataset.tln||b.dataset.tlj||b.dataset.tls||b.hasAttribute("data-tlb")||b.hasAttribute("data-tld")) return changeStart(()=>{
       const s={...TOUCHE_DEF,...(d.start&&d.start.type==="tl"?d.start:{})}; d.start=s;
       if(b.dataset.tln) s.n=+b.dataset.tln; else if(b.dataset.tlj) s.jump=b.dataset.tlj; else if(b.dataset.tls) s.side=b.dataset.tls;
       else if(b.hasAttribute("data-tlb")) s.backs=!s.backs; else s.def=s.def===false });
     if(b.dataset.psit){const id=b.dataset.psit;d.situation=d.situation===id?null:id;mark();
+      if(d.cat==="schieramenti"&&d.situation in SCH_TYPE&&d.start&&d.start.type==="sch"&&pristine(d)&&!hasMoves(d.phases)&&d.start.kick!==SCH_TYPE[d.situation]){ d.start={...d.start,kick:SCH_TYPE[d.situation]}; applyStart(d); return rerender() }
       if(d.cat==="touche"&&d.situation in TL_TYPE_BACKS&&d.start&&d.start.type==="tl"&&pristine(d)&&!hasMoves(d.phases)&&d.start.backs!==TL_TYPE_BACKS[d.situation]){ d.start={...d.start,backs:TL_TYPE_BACKS[d.situation]}; applyStart(d); return rerender() }
       scr.querySelectorAll("[data-psit]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.psit===d.situation)));return}
     if(b.dataset.pzone){const id=b.dataset.pzone, was=pristine(d);
