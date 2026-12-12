@@ -318,7 +318,7 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 <div class="tabbar"><nav role="tablist">
   <button class="tab" role="tab" id="tab-allenamento" aria-selected="true" data-tab="allenamento"><svg class="i"><use href="#i-cone"/></svg>Allenamento</button>
   <button class="tab" role="tab" id="tab-calendario" aria-selected="false" data-tab="calendario"><svg class="i"><use href="#i-cal"/></svg>Calendario</button>
-  <button class="tab" role="tab" id="tab-schemi" aria-selected="false" data-tab="schemi"><svg class="i"><use href="#i-play"/></svg>Schemi</button>
+  <button class="tab" role="tab" id="tab-schemi" aria-selected="false" data-tab="schemi"><svg class="i"><use href="#i-play"/></svg>Playbook</button>
 </nav></div>
 <div id="layer"></div>
 
@@ -593,6 +593,28 @@ body{touch-action:manipulation}
 .phases b{display:block;font:600 17px/1.25 var(--f-display);padding-top:4px;overflow-wrap:anywhere}
 .phases p{margin:2px 0 0;color:var(--ink-2)}
 .apl.nocap .apl-cap{display:none}
+.pbteam{padding:0 16px 6px}
+.cattabs{display:flex;gap:6px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none}
+.cattabs::-webkit-scrollbar{display:none}
+.cattabs button{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-weight:600;font-size:15px}
+.cattabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.cattabs .mono{font-size:12.5px;opacity:.65}.cattabs .mono:empty{display:none}
+.pbcat{font-weight:600;color:var(--ink)}
+.pbd{gap:14px}
+.pbhead{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.pbcall{margin:0;font-size:34px}
+.pbsub{display:flex;flex-wrap:wrap;gap:4px 0;margin:0;font-size:14.5px;font-weight:600;color:var(--ink-2)}
+.pbsub span+span::before{content:"·";margin:0 7px;color:var(--ink-3)}
+.pbsub .nofocus{font-weight:500}
+.btn.guarda{height:56px;font-size:18px;background:var(--hi);color:var(--hi-ink);border-radius:14px;margin-top:-4px}
+.btn.guarda svg{width:22px;height:22px}
+.btn.guarda span{font-weight:500;font-size:15px;opacity:.8;margin-left:2px}
+.d-desc.clamp3{max-height:4.75em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.pbd .d-desc{margin:0}
+.pbfoot{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.pbfoot .byline{margin:0}
+.pbactions{display:flex;flex-wrap:wrap;gap:8px}
+.pbactions .btn{flex:1 1 auto}
 .phcap{margin-top:-6px;padding:10px 12px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--hi);animation:rise .2s var(--ease)}
 .phcap .pck{display:block;font:600 12px/1.2 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
 .phcap b{display:block;margin-top:3px;font:600 18px/1.2 var(--f-display);overflow-wrap:anywhere}
@@ -800,11 +822,18 @@ body.preview .topbar h1 small::after{content:"Anteprima";background:#161616;colo
 (function(){const l=document.getElementById("gfonts");if(!l)return;const on=()=>{l.media="all"};if(l.sheet)on();else l.addEventListener("load",on)})();
 
 /* ================= TASSONOMIA (personalizzabile) ================= */
+/* Categorie del playbook: ognuna ha il suo gruppo di tipi (modificabili come i tag).
+   Per aggiungerne una (mischia, difesa…) basta una riga qui e un gruppo di tipi in DEFAULT_TAX. */
+const PB_CATS=[{id:"schieramenti",l:"Schieramenti",g:"tipo-sch"},{id:"lanci",l:"Lanci del gioco",g:"sit"},{id:"touche",l:"Touche",g:"tipo-tou"}];
+const PB_CAT=Object.fromEntries(PB_CATS.map(c=>[c.id,c]));
+const isTypeG=gid=>PB_CATS.some(c=>c.g===gid);
 const DEFAULT_TAX={groups:[
   {id:"focus",l:"Focus",single:true,tags:[["placcaggio","Placcaggio"],["passaggio","Passaggio e ricezione"],["sostegno","Sostegno"],["breakdown","Breakdown / Ruck"],["maul","Maul"],["uno-uno","Uno contro uno"],["superiorita","Superiorità numerica"],["linea-difesa","Linea difensiva"],["piede","Gioco al piede"],["ripartenze","Ripartenze"]]},
   {id:"org",l:"Organizzazione",tags:[["individuale","Individuale"],["coppie","A coppie"],["piccoli-gruppi","Piccoli gruppi"],["reparto","Reparto"],["collettivo-parziale","Collettivo parziale"],["collettivo","Collettivo"]]},
   {id:"gruppo",l:"Gruppo",tags:[["avanti","Avanti"],["trequarti","Trequarti"],["tutti","Tutta la squadra"]]},
   {id:"sit",l:"Situazione",scope:"plays",tags:[["touche","Touche"],["mischia","Mischia"],["punto-incontro","Punto d'incontro"],["ripartenza","Ripartenza"],["prima-fase","Prima fase"],["altro","Altro"]]},
+  {id:"tipo-sch",l:"Tipo · Schieramenti",scope:"plays",tags:[["sch-kickoff","Calcio d'inizio"],["sch-meta","Rinvio dalla linea di meta"],["sch-22","Rinvio dai 22"]]},
+  {id:"tipo-tou",l:"Tipo · Touche",scope:"plays",tags:[["tou-maul","Maul"],["tou-9","Palla al 9"],["tou-tq","Giocata con i trequarti"]]},
   {id:"zona",l:"Zona del campo",scope:"plays",tags:[["tutto","Tutto il campo"],["nostri-22","Nostri 22"],["nostra-meta","Nostra metà campo"],["loro-meta","Loro metà campo"],["loro-22","Loro 22"],["loro-5m","5 metri"]]}
 ].map(g=>({...g,tags:g.tags.map(([id,l])=>({id,l}))}))};
 const DEFAULT_TAG_IDS=new Set(DEFAULT_TAX.groups.flatMap(g=>g.tags.map(t=>t.id)));
@@ -823,6 +852,7 @@ function normTax(t){
     ens("zona","tutto","Tutto il campo",null); ens("sit","punto-incontro","Punto d'incontro","mischia");
     mig.push("p2");
   }
+  groups.forEach(g=>{ const c=PB_CATS.find(c=>c.g===g.id); if(c) g.l="Tipo · "+c.l });  // nome fisso: dice a quale categoria appartiene
   return {groups,mig};
 }
 function applyTaxOps(base,ops){
@@ -907,7 +937,7 @@ function extraFields(raw,known){
   return o;
 }
 const EX_KEYS=["id","name","focuses","focus","tags","players","duration","area","description","keyPoints","variations","board","phases","example","createdAt","updatedAt","createdBy","editedBy","variantOf"];
-const PLAY_KEYS=["id","name","situation","zones","description","keyPoints","notes","board","start","phases","v","createdAt","updatedAt","createdBy","editedBy"];
+const PLAY_KEYS=["id","name","situation","zones","description","keyPoints","notes","board","start","phases","v","createdAt","updatedAt","createdBy","editedBy","cat","team"];
 /* Autore: chi ha creato e chi ha modificato a mano per ultimo, con il nome preso da allenatori/{uid}.nome */
 function cleanWho(w){
   if(!w||typeof w!=="object"||typeof w.uid!=="string"||!w.uid) return null;
@@ -990,7 +1020,8 @@ function cleanPlay(raw,id){
   const ids=(a,max)=>[...new Set((Array.isArray(a)?a:[]).filter(t=>typeof t==="string"&&ID_RE.test(t)))].slice(0,max);
   return {...extraFields(raw,PLAY_KEYS),id,name:str(raw.name,80),situation:typeof raw.situation==="string"&&ID_RE.test(raw.situation)?raw.situation:null,zones:ids(raw.zones,10),
     description:str(raw.description,8000),keyPoints:str(raw.keyPoints,4000),notes:str(raw.notes,4000),board:cleanBoard(raw.board),
-    start:cleanStart(raw.start),phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),v:3,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15),...whoFields(raw)};
+    start:cleanStart(raw.start),phases:(Array.isArray(raw.phases)?raw.phases:[]).slice(0,30).map(cleanPhase).filter(Boolean),v:3,createdAt:num(raw.createdAt,0,0,9e15),updatedAt:num(raw.updatedAt,0,0,9e15),...whoFields(raw),
+    cat:PB_CAT[raw.cat]?raw.cat:"lanci",...(typeof raw.team==="string"&&TEAMS.some(t=>t.id===raw.team)?{team:raw.team}:{})};
 }
 function cleanLog(raw,id){
   if(!raw||typeof raw!=="object") return null; id=String(id??raw.id??""); if(!ID_RE.test(id)) return null;
@@ -1004,7 +1035,7 @@ const Store=(()=>{
   const TIMEOUT=15000;
   const inflight=new Map();
   let db=null, conn="init", ready=false, flushing=false, backoff=0, nextTryAt=0, timer=null, lastErr=null, fatal=null, lastSyncAt=0, outboxFull=false;
-  const server={items:null,tax:undefined,backup:undefined,log:null,plays:null};
+  const server={items:null,tax:undefined,backup:undefined,log:null,plays:null}; let playsFresh=false;  // schemi arrivati dal server in questa sessione
   const cache=lsGet(K.cache,null);
   let out=lsGet(K.out,null); if(!out||typeof out!=="object"||!out.docs) out={seq:0,docs:{},tax:[]};
   let view=[], viewMap={}, logView=[], playView=[], playMap={};
@@ -1089,7 +1120,7 @@ const Store=(()=>{
     ()=>{ if(conn==="online"){ conn="connecting"; emit("status") } }); // rete persa: si torna a "Collegamento…"
     db.collection("plays").onSnapshot(s=>{
       const m={}; s.docs.forEach(d=>{const c=cleanPlay(d.data(),d.id); if(c) m[d.id]=c});
-      server.plays=m; recompute(); saveCache(); emit("data"); kickSoon();
+      server.plays=m; playsFresh=true; recompute(); saveCache(); emit("data"); kickSoon();
     },()=>{});
     db.collection("log").onSnapshot(s=>{
       const m={}; s.docs.forEach(d=>{const c=cleanLog(d.data(),d.id); if(c) m[d.id]=c});
@@ -1125,7 +1156,7 @@ const Store=(()=>{
   }
   return {
     init, status, sub:f=>(subs.add(f),()=>subs.delete(f)),
-    get items(){return view}, byId:id=>viewMap[id], get ready(){return ready}, get taxKnown(){return baseTax()!==undefined},
+    get items(){return view}, byId:id=>viewMap[id], get ready(){return ready}, get playsLoaded(){return playsFresh}, get taxKnown(){return baseTax()!==undefined},
     get lastSyncAt(){return lastSyncAt}, get connected(){return conn==="online"}, get offline(){return conn==="offline"},
     get backupAt(){const b=server.backup!==undefined?server.backup:(cache&&cache.backup); const p=out.docs["config/backup"]; return Math.max(+(b&&b.lastAt)||0,+(p&&p.body&&p.body.lastAt)||0)},
     put(ex){ const c=cleanEx(ex); if(!c) return false; enqueueDoc("exercises/"+c.id,"set",bodyOf(c)); return true },
@@ -2734,8 +2765,22 @@ function historyHTML(ex){
    pos {idPedina:{x,y}} posizioni a fine fase, ball = id di chi ha la palla,
    lines = frecce della fase, dur = durata in ms. Per ora si compilano titolo e testo. */
 const P={view:"list",id:null,draft:null,dirty:false,armBack:0,lastKey:"",
-  q:lsGet("qtr.pq",""),f:{sit:[],zona:[],...lsGet("qtr.pf",{})},sort:lsGet("qtr.psort","recent")};
-const persistP=()=>{lsSet("qtr.pq",P.q);lsSet("qtr.pf",P.f);lsSet("qtr.psort",P.sort)};
+  q:lsGet("qtr.pq",""),f:{sit:[],zona:[],...lsGet("qtr.pf",{})},sort:lsGet("qtr.psort","recent"),
+  team:lsGet("qtr.pteam","u14"),cat:lsGet("qtr.pcat","lanci")};
+if(!TEAMS.some(t=>t.id===P.team)) P.team=TEAMS[0].id; if(!PB_CAT[P.cat]) P.cat="lanci";
+const persistP=()=>{lsSet("qtr.pq",P.q);lsSet("qtr.pf",P.f);lsSet("qtr.psort",P.sort);lsSet("qtr.pteam",P.team);lsSet("qtr.pcat",P.cat)};
+const typeOf=p=>{ const t=PTAG[p.situation]; return t&&t.g===PB_CAT[p.cat].g?t.l:"" };
+/* Schemi salvati prima del playbook (senza squadra): una copia per squadra, con id fissi
+   (così due telefoni che lo fanno insieme scrivono gli stessi documenti). */
+function migratePlaybook(){
+  if(!Store.playsLoaded) return;
+  const legacy=Store.plays.filter(p=>!p.team); if(!legacy.length) return;
+  const have=new Set(Store.plays.map(p=>p.id)), out=[];
+  legacy.forEach(p=>{ const base={...clone(p),cat:p.cat||"lanci"};
+    TEAMS.slice(1).forEach(t=>{ const id=(p.id+"-"+t.id).slice(0,120); if(!have.has(id)) out.push({...base,id,team:t.id}) });
+    out.push({...base,team:TEAMS[0].id}) });
+  Store.putPlays(out);
+}
 const PSORTS={recent:"Più recenti",az:"Nome A–Z",phases:"Più fasi"};
 const sitL=p=>PTAG[p.situation]?.l||"";
 const zoneLs=p=>(p.zones||[]).map(z=>PTAG[z]?.l).filter(Boolean);
@@ -2798,7 +2843,7 @@ const boardKey=b=>{const c=cleanBoard(b);return JSON.stringify([c.items,c.lines,
 const pristine=d=>(!d.board.items.length&&!d.board.lines.length)||(!!d._genKey&&boardKey(d.board)===d._genKey);
 function applyStart(d){ d.board=backsPreset(d.start,d.zones); d._genKey=boardKey(d.board) }
 /* la situazione segue la partenza finché non ne scegli a mano una diversa */
-function syncSituation(d){ const m=START_SIT[d.start&&d.start.type], auto=Object.values(START_SIT); if(m&&PTAG[m]&&(!d.situation||auto.includes(d.situation))) d.situation=m }
+function syncSituation(d){ if(d.cat&&d.cat!=="lanci") return; const m=START_SIT[d.start&&d.start.type], auto=Object.values(START_SIT); if(m&&PTAG[m]&&(!d.situation||auto.includes(d.situation))) d.situation=m }
 function startHTML(d){
   const s=d.start, note=!s?"Scegli una partenza per avere la disposizione tipo, oppure disegna la lavagna da zero."
     :pristine(d)?(s.type==="ruck"?"Zoom sul punto d'incontro con il 9 e i primi quattro. La lavagna segue queste scelte finché non la modifichi a mano; per vedere tutto il campo riduci lo zoom nella lavagna.":"La lavagna segue queste scelte finché non la modifichi a mano: poi sistemi le posizioni nel dettaglio.")
@@ -2814,9 +2859,12 @@ const pkey=p=>p?JSON.stringify(p)+PLAY_GROUPS.map(g=>g.tags.map(t=>t.id+t.l).joi
 function pfiltered(){
   const q=fold(P.q.trim()), f=P.f;
   const xs=Store.plays.filter(p=>{
-    if(q){const hay=fold([p.name,sitL(p),...zoneLs(p),p.description,p.keyPoints,p.notes,...p.phases.map(ph=>ph.title+" "+ph.text)].join(" "));
+    if(p.team&&p.team!==P.team) return false;
+    if(!q&&p.cat!==P.cat) return false;   // la ricerca guarda in tutte le categorie
+    if(q){const hay=fold([p.name,PB_CAT[p.cat].l,typeOf(p),...zoneLs(p),p.description,p.keyPoints,p.notes,...p.phases.map(ph=>ph.title+" "+ph.text)].join(" "));
       if(!q.split(/\s+/).every(w=>hay.includes(w))) return false}
-    if(f.sit.length&&!f.sit.includes(p.situation)) return false;
+    const fs=f.sit.filter(id=>PTAG[id]&&PTAG[id].g===PB_CAT[p.cat].g);   // i tipi filtrano solo la loro categoria
+    if(fs.length&&!fs.includes(p.situation)) return false;
     if(f.zona.length&&!(p.zones||[]).includes("tutto")&&!f.zona.some(z=>(p.zones||[]).includes(z))) return false; // "Tutto il campo" vale per ogni zona
     return true;
   });
@@ -2824,24 +2872,26 @@ function pfiltered(){
   return xs.sort(cmp);
 }
 function playCard(p,i){
-  const z=zoneLs(p);
+  const z=zoneLs(p), ty=typeOf(p), all=!!P.q.trim();
   return `<button class="card pcard" data-popen="${esc(p.id)}" style="animation-delay:${Math.min(i,10)*28}ms">
     <div class="thumb">${boardSVG(p.board)}</div>
     <div class="body">
       <span class="name">${esc(p.name||"Senza nome")}</span>
-      <div class="focus">${sitL(p)?esc(sitL(p)):`<span class="nofocus">Situazione da definire</span>`}</div>
+      <div class="focus">${all?`<span class="pbcat">${esc(PB_CAT[p.cat].l)}</span> · `:""}${ty?esc(ty):`<span class="nofocus">Tipo da definire</span>`}</div>
       <div class="meta">${z.length?`<span>${ico("area")}${esc(z.slice(0,2).join(" · "))}${z.length>2?` +${z.length-2}`:""}</span>`:""}
         <span>${ico(hasMoves(p.phases)?"playf":"layers")}<span class="mono">${p.phases.length}</span> ${p.phases.length===1?"fase":"fasi"}</span></div>
     </div></button>`;
 }
 function playsListHTML(){
-  return `<header class="topbar">${BRAND}<h1><small>Lanci di gioco</small>Schemi</h1><button class="syncpill" id="syncb"></button><button class="iconbtn" id="ptagsbtn" aria-label="Gestisci situazioni e zone">${ico("tag")}</button></header>
+  return `<header class="topbar">${BRAND}<h1><small>Playbook</small>Playbook</h1><button class="syncpill" id="syncb"></button><button class="iconbtn" id="ptagsbtn" aria-label="Gestisci tipi e zone">${ico("tag")}</button></header>
   <div class="banners" id="pbanners"></div>
+  <div class="pbteam"><div class="seg teamseg" role="group" aria-label="Squadra">${TEAMS.map(t=>`<button data-pteam="${t.id}" aria-pressed="${P.team===t.id}">${t.l}</button>`).join("")}</div></div>
+  <div class="cattabs" role="tablist" aria-label="Categorie">${PB_CATS.map(c=>`<button role="tab" data-pcat="${c.id}" aria-selected="${P.cat===c.id}">${esc(c.l)}<span class="mono" data-pcn="${c.id}"></span></button>`).join("")}</div>
   <div class="searchrow">
-    <label class="search">${ico("search")}<input id="pqi" type="search" placeholder="Cerca chiamata, situazione, zona" value="${esc(P.q)}" autocomplete="off" aria-label="Cerca schemi"></label>
+    <label class="search">${ico("search")}<input id="pqi" type="search" placeholder="Cerca nel playbook" value="${esc(P.q)}" autocomplete="off" aria-label="Cerca nel playbook"></label>
     <button class="filterbtn" id="pfbtn" aria-label="Filtri">${ico("filter")}<span>Filtri</span><span class="n" id="pfcount"></span></button>
   </div>
-  <div class="chiprail" id="psitrail" aria-label="Filtra per situazione"></div>
+  <div class="chiprail" id="psitrail" aria-label="Filtra per tipo"></div>
   <div class="chiprail" id="pactivef"></div>
   <div class="resultline"><span id="prcount" aria-live="polite"></span><button class="sortbtn" id="psortbtn">${ico("sort")}<span>${PSORTS[P.sort]||PSORTS.recent}</span></button></div>
   <div class="list" id="plist"></div>`;
@@ -2854,17 +2904,22 @@ function updatePlays(anim){
     <div class="bactions"><button class="btn ghost sm" data-pdiscard>${P.armBack>Date.now()?"Tocca ancora":"Scarta"}</button><button class="btn primary sm" data-presume>Riprendi</button></div></div>`:"";
   bn.hidden=!bn.innerHTML;
   if(Store.taxKnown){P.f.sit=P.f.sit.filter(t=>PTAG[t]);P.f.zona=P.f.zona.filter(t=>PTAG[t])}
-  const sg=pGroup("sit"), rail=$("#psitrail"), rk=sg.tags.map(t=>t.id+t.l).join("|");
+  const searching=!!P.q.trim();
+  document.querySelectorAll("[data-pcat]").forEach(b=>b.setAttribute("aria-selected",String(!searching&&P.cat===b.dataset.pcat)));
+  document.querySelectorAll("[data-pcn]").forEach(x=>{ const n=Store.plays.filter(p=>p.cat===x.dataset.pcn&&(!p.team||p.team===P.team)).length; x.textContent=n?String(n):"" });
+  const sg=pGroup(PB_CAT[P.cat].g), rail=$("#psitrail"), rk=sg.id+sg.tags.map(t=>t.id+t.l).join("|");
   if(rail.dataset.k!==rk){rail.dataset.k=rk;rail.innerHTML=sg.tags.map(t=>`<button class="chip" data-psf="${esc(t.id)}" aria-pressed="false">${esc(t.l)}</button>`).join("")}
   rail.querySelectorAll("[data-psf]").forEach(b=>b.setAttribute("aria-pressed",String(P.f.sit.includes(b.dataset.psf))));
-  const n=P.f.sit.length+P.f.zona.length; $("#pfbtn").classList.toggle("on",n>0); $("#pfcount").textContent=n?String(n):"";
+  rail.hidden=searching;
+  const n=P.f.sit.filter(id=>PTAG[id]&&PTAG[id].g===sg.id).length+P.f.zona.length; $("#pfbtn").classList.toggle("on",n>0); $("#pfcount").textContent=n?String(n):"";
   const af=$("#pactivef"); af.innerHTML=P.f.zona.map(z=>PTAG[z]?`<button class="chip active-f x" data-pzrm="${esc(z)}" aria-label="Rimuovi filtro ${esc(PTAG[z].l)}">${esc(PTAG[z].l)}${ico("close")}</button>`:"").join(""); af.hidden=!af.innerHTML;
   if(!Store.ready){$("#prcount").textContent="";list.innerHTML=`<div class="skel"></div><div class="skel"></div>`;return}
-  const xs=pfiltered(), tot=Store.plays.length;
-  $("#prcount").innerHTML=`<span class="mono">${xs.length}</span> ${xs.length===1?"schema":"schemi"}${xs.length!==tot?` su <span class="mono">${tot}</span>`:""}`;
+  const xs=pfiltered(), mine=Store.plays.filter(p=>!p.team||p.team===P.team), tot=searching?mine.length:mine.filter(p=>p.cat===P.cat).length, tl=TEAMS.find(t=>t.id===P.team).l;
+  $("#prcount").innerHTML=searching?`<span class="mono">${xs.length}</span> ${xs.length===1?"risultato":"risultati"} in tutte le categorie · ${tl}`
+    :`<span class="mono">${xs.length}</span> ${xs.length===1?"schema":"schemi"}${xs.length!==tot?` su <span class="mono">${tot}</span>`:""}`;
   if(!tot){
     list.innerHTML=`<div class="empty">${boardSVG({bg:"pitch",view:DEF_VIEW,items:[{id:"a",t:"sh",x:150,y:200},{id:"b",t:"att",x:200,y:214,n:10},{id:"c",t:"att",x:250,y:228,n:12},{id:"d",t:"att",x:300,y:242,n:13},{id:"e",t:"def",x:230,y:150,n:10},{id:"f",t:"def",x:285,y:160,n:12}],lines:[{id:"l",t:"pass",x1:150,y1:200,x2:192,y2:211},{id:"m",t:"run",x1:250,y1:228,x2:236,y2:176}]}).replace("<svg",'<svg class="art"')}
-      <h2>Nessuno schema</h2><p>Crea il primo lancio di gioco: chiamata, situazione, zona, disposizione iniziale e fasi.</p>
+      <h2>${esc(PB_CAT[P.cat].l)} · ${esc(tl)}</h2><p>Ancora nessuno schema in questa categoria per la ${esc(tl)}: chiamata, tipo, zona, disposizione e fasi.</p>
       <button class="btn primary" data-pnew>${ico("plus")}Nuovo schema</button></div>`;
     return;
   }
@@ -2878,6 +2933,8 @@ function bindPlaysList(scr){
   scr.addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b) return;
     if(b.dataset.popen) return pgo("detail",b.dataset.popen);
+    if(b.dataset.pteam){ P.team=b.dataset.pteam; persistP(); scr.querySelectorAll("[data-pteam]").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); updatePlays(true); return }
+    if(b.dataset.pcat){ P.cat=b.dataset.pcat; if(P.q){P.q="";q.value=""} persistP(); b.scrollIntoView({inline:"nearest",block:"nearest"}); updatePlays(true); return }
     if(b.dataset.psf){const id=b.dataset.psf;P.f.sit=P.f.sit.includes(id)?P.f.sit.filter(x=>x!==id):[...P.f.sit,id];persistP();updatePlays(false);return}
     if(b.dataset.pzrm){P.f.zona=P.f.zona.filter(x=>x!==b.dataset.pzrm);persistP();updatePlays(false);return}
     if(b.hasAttribute("data-preset")){P.f={sit:[],zona:[]};P.q="";q.value="";persistP();updatePlays(true);return}
@@ -2892,19 +2949,19 @@ function bindPlaysList(scr){
   });
 }
 function openPFilters(){
-  const f=P.f, sg=pGroup("sit"), zg=pGroup("zona");
-  const body=()=>`<button class="sheet-link" data-pmanagetags>${ico("tag")}Modifica situazioni e zone</button>
+  const f=P.f, sg=pGroup(PB_CAT[P.cat].g), zg=pGroup("zona");
+  const body=()=>`<button class="sheet-link" data-pmanagetags>${ico("tag")}Modifica tipi e zone</button>
     <div class="field"><div class="lbl">${esc(sg.l)} <em>una o più</em></div><div class="chipwrap">${sg.tags.map(t=>`<button class="chip" data-fsit="${esc(t.id)}" aria-pressed="${f.sit.includes(t.id)}">${esc(t.l)}</button>`).join("")}</div></div>
     <div class="field"><div class="lbl">${esc(zg.l)} <em>una o più</em></div><div class="chipwrap">${zg.tags.map(t=>`<button class="chip" data-fzona="${esc(t.id)}" aria-pressed="${f.zona.includes(t.id)}">${esc(t.l)}</button>`).join("")}</div></div>`;
   const foot=()=>{const n=pfiltered().length;return `<button class="btn ghost" data-clear>Azzera</button><button class="btn primary" data-apply>Mostra <span class="mono">${n}</span> ${n===1?"schema":"schemi"}</button>`};
-  openSheet({title:"Filtri schemi",body:body(),footer:foot(),onClose:()=>persistP(),
+  openSheet({title:"Filtri · "+PB_CAT[P.cat].l,body:body(),footer:foot(),onClose:()=>persistP(),
     mount:(sh,close)=>{
       const refresh=()=>{const sc=$(".sbody",sh).scrollTop;$(".sbody",sh).innerHTML=body();$(".sbody",sh).scrollTop=sc;$("footer",sh).innerHTML=foot()};
       sh.addEventListener("click",e=>{
         const b=e.target.closest("button"); if(!b) return;
         if(b.dataset.fsit){const id=b.dataset.fsit;f.sit=f.sit.includes(id)?f.sit.filter(x=>x!==id):[...f.sit,id];refresh()}
         else if(b.dataset.fzona){const id=b.dataset.fzona;f.zona=f.zona.includes(id)?f.zona.filter(x=>x!==id):[...f.zona,id];refresh()}
-        else if(b.hasAttribute("data-clear")){f.sit=[];f.zona=[];refresh()}
+        else if(b.hasAttribute("data-clear")){f.sit=f.sit.filter(id=>!sg.tags.some(t=>t.id===id));f.zona=[];refresh()}
         else if(b.hasAttribute("data-apply")) close();
         else if(b.hasAttribute("data-pmanagetags")){close();setTimeout(()=>{S.retTab="schemi";S.tab="allenamento";go("tags")},210)}
       });
@@ -2917,32 +2974,37 @@ function phasesViewHTML(p){
     ${p.phases.length?`<ol class="phases">${p.phases.map((ph,i)=>`<li data-phi="${i+1}"><span class="phn">${i+1}</span><div><b>${esc(ph.title||"Fase "+(i+1))}</b>${ph.text?`<p>${esc(ph.text)}</p>`:""}</div></li>`).join("")}</ol>`:`<p class="muted">Nessuna fase ancora. Aggiungile dalla modifica dello schema.</p>`}</div>`;
 }
 function playDetailHTML(p){
-  const z=zoneLs(p), kp=(p.keyPoints||"").split("\n").map(s=>s.trim()).filter(Boolean);
-  return `<header class="topbar"><button class="iconbtn" data-pback aria-label="Torna agli schemi">${ico("back")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">Schema</div>
-    <button class="iconbtn" data-pedit aria-label="Modifica schema">${ico("edit")}</button></header>
-  <div class="detail">
-    <div class="boardframe bfwrap"><button class="bfopen" data-pboard aria-label="Modifica disposizione iniziale">${boardSVG(p.board,{label:"Disposizione iniziale di "+(p.name||"schema")})}<span class="edit-hint">${ico("edit")}Lavagna</span></button>
-      ${hasMoves(p.phases)?`<button class="bfplay" data-pplay>${ico("playf")}Guarda <span>· ${p.phases.length} ${p.phases.length===1?"fase":"fasi"}</span></button>`:""}
+  const z=zoneLs(p), kp=(p.keyPoints||"").split("\n").map(s=>s.trim()).filter(Boolean), ty=typeOf(p), n=p.phases.length, tl=(TEAMS.find(t=>t.id===p.team)||{l:""}).l;
+  return `<header class="topbar"><button class="iconbtn" data-pback aria-label="Torna al playbook">${ico("back")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">Playbook${tl?" "+esc(tl):""}</div>
+    <button class="iconbtn pbedit" data-pedit aria-label="Modifica schema">${ico("edit")}</button></header>
+  <div class="detail pbd">
+    <div class="pbhead"><h2 class="d-title pbcall">${esc(p.name||"Senza nome")}</h2>
+      <p class="pbsub"><span>${esc(PB_CAT[p.cat].l)}</span><span${ty?"":' class="nofocus"'}>${esc(ty||"Tipo da definire")}</span>${z.map(l=>`<span>${esc(l)}</span>`).join("")}</p></div>
+    <div class="boardframe bfwrap pbboard"><button class="bfopen" data-pboard aria-label="Modifica disposizione iniziale">${boardSVG(p.board,{label:"Disposizione iniziale di "+(p.name||"schema")})}<span class="edit-hint pbedit">${ico("edit")}Lavagna</span></button>
       ${(p.board.lines||[]).length?arrowsBtn():""}</div>
+    ${hasMoves(p.phases)?`<button class="btn guarda block" data-pplay>${ico("playf")}Guarda<span>· ${n} ${n===1?"fase":"fasi"} · ${fmtSec(animSecs(p.phases))} s</span></button>`:""}
     <div class="phcap" id="phcap" aria-live="polite" hidden></div>
-    <div><h2 class="d-title">${esc(p.name||"Senza nome")}</h2>
-      <div class="d-focuses">${sitL(p)?`<span class="fchip">${ico("play")}${esc(sitL(p))}</span>`:`<span class="fchip none">${ico("play")}Situazione da definire</span>`}${z.map(l=>`<span class="fchip zone">${ico("area")}${esc(l)}</span>`).join("")}</div></div>
-    ${phasesViewHTML(p)}
-    ${p.description?`<div class="section"><h3>Descrizione</h3><p>${esc(p.description)}</p></div>`:""}
+    ${p.description.trim()?`<div><div class="d-desc${P.descOpen===p.id?"":" clamp3"}" id="pdesc">${richText(p.description)}</div><button type="button" class="linkbtn d-more" data-pmore hidden>${P.descOpen===p.id?"Mostra meno":"Mostra tutto"}</button></div>`:""}
+    ${n||!hasMoves(p.phases)?phasesViewHTML(p):""}
     ${kp.length?`<div class="section"><h3>Punti chiave</h3><ul class="keypoints">${kp.map(k=>`<li>${esc(k)}</li>`).join("")}</ul></div>`:""}
-    ${p.notes?`<div class="section"><h3>Note</h3><p>${esc(p.notes)}</p></div>`:""}
-    ${bylineHTML(p)}
-    <div class="dactions"><button class="btn ghost" data-pdup>${ico("copy")}Duplica</button><button class="btn ghost" data-pdel style="color:var(--danger)">${ico("trash")}Elimina</button></div>
+    ${p.notes?`<div class="section pbnotes"><h3>Note</h3><p>${esc(p.notes)}</p></div>`:""}
+    <div class="pbfoot">${bylineHTML(p)}
+      <div class="pbactions pbedit"><button class="btn ghost sm" data-pedit>${ico("edit")}Modifica</button><button class="btn ghost sm" data-pdup>${ico("copy")}Duplica</button><button class="btn ghost sm" data-pdupto>${ico("copy")}Duplica in…</button><button class="btn ghost sm" data-pdel style="color:var(--danger)">${ico("trash")}Elimina</button></div></div>
   </div>`;
 }
 function bindPlayDetail(scr,p){
+  const dd=$("#pdesc",scr), more=$("[data-pmore]",scr);
+  if(dd&&more) requestAnimationFrame(()=>{ if(!dd.classList.contains("clamp3")||dd.scrollHeight>dd.clientHeight+6) more.hidden=false; else dd.classList.remove("clamp3") });
   scr.addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b||b.closest(".apl")) return;
+    if(b.hasAttribute("data-pmore")){ const open=dd.classList.toggle("clamp3")===false; P.descOpen=open?p.id:null; b.textContent=open?"Mostra meno":"Mostra tutto"; return }
+    if(b.hasAttribute("data-pdupto")) return openDupTo(p);
     if(b.hasAttribute("data-pplay")){
       const cap=$("#phcap",scr), lis=[...scr.querySelectorAll(".phases li[data-phi]")], n=p.phases.length;
       const show=kk=>{ lis.forEach(li=>li.classList.toggle("now",+li.dataset.phi===kk)); const ph=kk>0?p.phases[kk-1]:null, ti=ph?(ph.title||"").trim():"", tx=ph?(ph.text||"").trim():"";
         cap.innerHTML=`<span class="pck">${kk===0?"Inizio":`Fase ${kk} di ${n}`}</span>${ti?`<b>${esc(ti)}</b>`:""}${tx?`<p>${esc(tx)}</p>`:""}`; cap.hidden=false };
-      return animPlayer(b.closest(".boardframe"),p.board,p.phases,{hold:readMs,noCap:true,onStep:show,
+      $(".pbboard",scr).scrollIntoView({block:"nearest",behavior:"smooth"});
+      return animPlayer($(".pbboard",scr),p.board,p.phases,{hold:readMs,noCap:true,onStep:show,
         onClose:()=>{ cap.hidden=true; lis.forEach(li=>li.classList.remove("now")) },
         restatic:on=>boardSVG(p.board,{arrows:on,label:"Disposizione iniziale di "+(p.name||"schema")})});
     }
@@ -2960,11 +3022,23 @@ function bindPlayDetail(scr,p){
   });
 }
 
+/* Duplica in un altro playbook (squadra): copia indipendente, con lo stesso nome */
+function openDupTo(p){
+  const others=TEAMS.filter(t=>t.id!==p.team);
+  openSheet({title:"Duplica in…",
+    body:`<p class="dnote">Copia «${esc(p.name||"Schema")}» nel playbook di un'altra squadra. Le due copie poi si modificano separatamente.</p>
+      <div class="optlist">${others.map(t=>`<button class="opt" data-dt="${t.id}"><span>Playbook ${esc(t.l)}</span>${ico("fwd")}</button>`).join("")}</div>`,
+    mount:(sh,close)=>sh.addEventListener("click",e=>{ const o=e.target.closest("[data-dt]"); if(!o||!lock("pdupto")) return; const t=o.dataset.dt, tl=TEAMS.find(x=>x.id===t).l;
+      const n=stampNew({...clone(p),id:uid("pl"),team:t,createdAt:Date.now(),updatedAt:Date.now()}); Store.putPlays([n]); close();
+      toast(`Copiato nel playbook ${tl}`,"copy",{label:"Apri",run:()=>{ P.team=t; persistP(); pgo("detail",n.id) }}) })});
+}
+
 /* --- creazione e modifica --- */
 /* Nuovo schema: prima si sceglie da dove parte, poi situazione e disposizione si impostano da sole */
 const START_INFO={lineout:"Touche a sinistra · tutti i trequarti",scrum:"Mischia al centro · tutti i trequarti",ruck:"Zoom sul raggruppamento · il 9 e i primi quattro"};
 function newPlay(){
   if(!lock("pnew")||$(".sheet")) return;
+  if(P.cat!=="lanci") return createPlay(null);   // le disposizioni tipo di touche e schieramenti arrivano nei prossimi passi
   const opt=([id,l])=>`<button type="button" class="stopt" data-stp="${id}"><span class="th">${boardSVG(backsPreset({type:id,side:START_SIDE[id],def:true},[]))}</span><span class="tx"><b>${l}</b><small>${START_INFO[id]}</small></span>${ico("fwd")}</button>`;
   openSheet({title:"Da dove parte?",
     body:`<div class="startpick">${START_TYPES.map(opt).join("")}</div><button type="button" class="sheet-link" data-st0>${ico("board")}Altra situazione: lavagna vuota</button>`,
@@ -2972,11 +3046,11 @@ function newPlay(){
 }
 function createPlay(type){
   const start=type?{type,side:START_SIDE[type],def:true}:null;
-  P.draft={id:uid("pl"),name:"",situation:null,zones:[],description:"",keyPoints:"",notes:"",start,board:emptyBoard(),phases:[],v:3,_new:true};
+  P.draft={id:uid("pl"),name:"",situation:null,zones:[],description:"",keyPoints:"",notes:"",start,board:emptyBoard(),phases:[],v:3,cat:P.cat,team:P.team,_new:true};
   if(start){ applyStart(P.draft); syncSituation(P.draft) }
   P.dirty=false; pgo("edit",P.draft.id);
 }
-function editPlay(id){ const p=Store.playById(id); if(!p) return; P.draft=normPlayDraft(clone(p)); if(P.draft.start) P.draft._genKey=boardKey(backsPreset(P.draft.start,P.draft.zones)); P.dirty=false; pgo("edit",id) }
+function editPlay(id){ const p=Store.playById(id); if(!p) return; P.draft=normPlayDraft(clone(p)); if(!P.draft.team) P.draft.team=P.team; if(P.draft.start) P.draft._genKey=boardKey(backsPreset(P.draft.start,P.draft.zones)); P.dirty=false; pgo("edit",id) }
 function pChips(g,isSel,attr){
   return g.tags.map(t=>`<button type="button" class="chip" ${attr}="${esc(t.id)}" aria-pressed="${isSel(t.id)}">${esc(t.l)}</button>`).join("")+
     (Store.taxKnown?`<button type="button" class="chip add" data-paddtag="${esc(g.id)}">${ico("plus")}Nuova</button>`:"");
@@ -2999,18 +3073,21 @@ function playPhasesFieldHTML(d){
       <span class="auto-note">${can?"Sono le stesse fasi dell'animazione: con «Anima le fasi» trascini i giocatori dove arrivano e passi la palla trascinandola su un compagno; qui scrivi titolo e descrizione, che compaiono sotto il campo quando guardi lo schema.":"Prima metti i giocatori sulla lavagna: l'animazione parte da lì. Intanto puoi scrivere le fasi."}</span></div>`;
 }
 function playEditHTML(d){
-  const sg=pGroup("sit"), zg=pGroup("zona"), c=boardCounts(d.board);
+  const sg=pGroup(PB_CAT[d.cat||"lanci"].g), zg=pGroup("zona"), c=boardCounts(d.board);
   return `<header class="topbar"><button class="iconbtn" data-pcancel aria-label="Annulla">${ico("close")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">${d._new?"Nuovo schema":"Modifica schema"}</div></header>
   <form class="form" id="pform" novalidate>
     <div class="field"><label for="p-name">Nome o chiamata</label><input class="input big" id="p-name" value="${esc(d.name)}" placeholder="es. Rosso 12 · Touche corta" maxlength="80" autocomplete="off"><span class="err" id="pname-err" hidden>Dai un nome o una chiamata allo schema per salvarlo.</span></div>
-    ${startHTML(d)}
+    <div class="field"><div class="lbl">Playbook</div><div class="seg teamseg" role="group" aria-label="Squadra">${TEAMS.map(t=>`<button type="button" data-edteam="${t.id}" aria-pressed="${d.team===t.id}">${t.l}</button>`).join("")}</div></div>
+    <div class="field"><div class="lbl">Categoria</div><div class="chipwrap">${PB_CATS.map(c=>`<button type="button" class="chip" data-edcat="${c.id}" aria-pressed="${d.cat===c.id}">${esc(c.l)}</button>`).join("")}</div></div>
+    <div class="field"><div class="lbl">Tipo <em>uno</em></div><div class="chipwrap">${pChips(sg,id=>d.situation===id,"data-psit")}</div></div>
+    <div class="field"><div class="lbl">${esc(zg.l)} <em>una o più, oppure tutto il campo</em></div><div class="chipwrap">${pChips(zg,id=>d.zones.includes(id),"data-pzone")}</div></div>
+    ${d.cat==="lanci"?startHTML(d):""}
     <div class="field"><div class="lbl">Disposizione iniziale <em>tocca per sistemare le posizioni</em></div>
       <button type="button" class="boardpick" data-pboard aria-label="Apri la lavagna">${boardSVG(d.board)}<span class="cta">${ico("board")}${d.board.items.length||(d.board.areas||[]).length?"Modifica lavagna":"Disegna disposizione"}</span></button>
-      <div class="boardsum"><span><b>${c.att+c.sh}</b> in attacco</span><span><b>${c.def}</b> in difesa</span></div></div>
-    <div class="field"><div class="lbl">${esc(sg.l)} <em>una</em></div><div class="chipwrap">${pChips(sg,id=>d.situation===id,"data-psit")}</div></div>
-    <div class="field"><div class="lbl">${esc(zg.l)} <em>una o più, oppure tutto il campo</em></div><div class="chipwrap">${pChips(zg,id=>d.zones.includes(id),"data-pzone")}</div></div>
+      <div class="boardsum"><span><b>${c.att+c.sh}</b> in attacco</span><span><b>${c.def}</b> in difesa</span></div>
+      ${d.cat!=="lanci"?`<span class="auto-note">La disposizione tipo di ${esc(PB_CAT[d.cat].l)} arriva con il prossimo aggiornamento: per ora disegnala sulla lavagna.</span>`:""}</div>
     ${playPhasesFieldHTML(d)}
-    <div class="field"><label for="p-desc">Descrizione</label><textarea class="textarea" id="p-desc" placeholder="Obiettivo del lancio, quando si chiama, cosa cerca">${esc(d.description)}</textarea></div>
+    <div class="field"><label for="p-desc">Descrizione breve <em>due o tre righe, la legge anche un ragazzo</em></label><textarea class="textarea" id="p-desc" placeholder="Obiettivo, quando si chiama, cosa cerca">${esc(d.description)}</textarea></div>
     <div class="field"><label for="p-kp">Punti chiave <em>uno per riga</em></label><textarea class="textarea" id="p-kp" placeholder="Timing della corsa del 12&#10;Passaggio piatto e veloce">${esc(d.keyPoints)}</textarea></div>
     <div class="field"><label for="p-notes">Note</label><textarea class="textarea" id="p-notes" placeholder="Varianti, contro chi ha funzionato, cosa correggere">${esc(d.notes)}</textarea></div>
     <p class="auto-note draftnote">${ico("check")}La bozza si salva da sola sul telefono mentre scrivi.</p>
@@ -3034,6 +3111,8 @@ function bindPlayEdit(scr){
       if(was) applyStart(d); else if(!s.def) d.board={...d.board,items:d.board.items.filter(i=>i.t!=="def")};
       else { const add=backsPreset(s,d.zones).items.filter(i=>i.t==="def"&&!d.board.items.some(x=>x.id===i.id)); d.board={...d.board,items:[...d.board.items,...add]} }
       mark(); return rerender() }
+    if(b.dataset.edteam){ d.team=b.dataset.edteam; mark(); scr.querySelectorAll("[data-edteam]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.edteam===d.team))); return }
+    if(b.dataset.edcat){ const v=b.dataset.edcat; if(v===d.cat) return; d.cat=v; const t=PTAG[d.situation]; if(t&&t.g!==PB_CAT[v].g) d.situation=null; if(v==="lanci") syncSituation(d); mark(); return rerender() }
     if(b.dataset.psit){const id=b.dataset.psit;d.situation=d.situation===id?null:id;mark();scr.querySelectorAll("[data-psit]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.psit===d.situation)));return}
     if(b.dataset.pzone){const id=b.dataset.pzone, was=pristine(d);
       d.zones=d.zones.includes(id)?d.zones.filter(x=>x!==id):id==="tutto"?["tutto"]:[...d.zones.filter(x=>x!=="tutto"),id]; // "Tutto il campo" esclude le altre zone
@@ -3041,10 +3120,10 @@ function bindPlayEdit(scr){
       scr.querySelectorAll("[data-pzone]").forEach(x=>x.setAttribute("aria-pressed",String(d.zones.includes(x.dataset.pzone))));return}
     if(b.dataset.paddtag){
       const gid=b.dataset.paddtag, inp=document.createElement("input");
-      inp.className="chip-input"; inp.maxLength=40; inp.placeholder=gid==="sit"?"Nuova situazione":"Nuova zona"; inp.setAttribute("enterkeyhint","done"); inp.setAttribute("aria-label",inp.placeholder);
+      inp.className="chip-input"; inp.maxLength=40; inp.placeholder=isTypeG(gid)?"Nuovo tipo":"Nuova zona"; inp.setAttribute("enterkeyhint","done"); inp.setAttribute("aria-label",inp.placeholder);
       b.replaceWith(inp); inp.focus(); let done=false;
       const commit=()=>{ if(done) return; done=true; const r=addTagTo(gid,inp.value);
-        if(r){ if(gid==="sit") d.situation=r.id; else if(!d.zones.includes(r.id)) d.zones=r.id==="tutto"?["tutto"]:[...d.zones.filter(x=>x!=="tutto"),r.id]; mark(); toast(r.existed?"Già presente: selezionata":"Aggiunta e selezionata") }
+        if(r){ if(isTypeG(gid)) d.situation=r.id; else if(!d.zones.includes(r.id)) d.zones=r.id==="tutto"?["tutto"]:[...d.zones.filter(x=>x!=="tutto"),r.id]; mark(); toast(r.existed?"Già presente: selezionata":"Aggiunta e selezionata") }
         rerender() };
       inp.addEventListener("keydown",ev=>{ if(ev.key==="Enter"){ev.preventDefault();commit()} else if(ev.key==="Escape"){ev.preventDefault();done=true;rerender()} });
       inp.addEventListener("blur",()=>{ if(!done) commit() });
@@ -3071,6 +3150,7 @@ function bindPlayEdit(scr){
       const now=Date.now(), {_new,_genKey,...pl}=clone(d); pl.name=pl.name.trim(); pl.updatedAt=now; if(_new||!pl.createdAt) pl.createdAt=now;
       if(_new) stampNew(pl); else if(P.dirty) stampEdit(pl);
       if(Store.taxKnown){ if(pl.situation&&!PTAG[pl.situation]) pl.situation=null; pl.zones=pl.zones.filter(z=>PTAG[z]) }
+      if(!pl.team) pl.team=P.team; if(!PB_CAT[pl.cat]) pl.cat="lanci";
       if(!Store.putPlays([pl])){toast("Non riesco a salvare: controlla i campi","close");return}
       PDrafts.clear(); P.draft=null; P.dirty=false; toast(_new?"Schema creato":"Modifiche salvate"); pgo("detail",pl.id,"back");
     }
@@ -3298,14 +3378,14 @@ function bindEdit(scr){
 /* ================= GESTIONE TAG ================= */
 function usageMap(){const m={},inc=k=>{m[k]=(m[k]||0)+1};Store.items.forEach(ex=>{(ex.focuses||[]).forEach(inc);(ex.tags||[]).forEach(inc)});Store.plays.forEach(p=>{if(p.situation)inc(p.situation);(p.zones||[]).forEach(inc)});return m}
 function tgroupHTML(g,use,on){
-  const noun=g.id==="focus"?"focus":g.id==="sit"?"situazione":g.id==="zona"?"zona":"tag";
+  const noun=g.id==="focus"?"focus":isTypeG(g.id)?"tipo":g.id==="zona"?"zona":"tag";
   const rows=g.tags.map(t=>{
     const n=use[t.id]||0;
     if(on&&S.tagEdit===t.id) return `<li><form class="trow editing" data-renform="${esc(t.id)}" data-g="${esc(g.id)}"><input class="input" id="ren-${esc(t.id)}" value="${esc(t.l)}" maxlength="40" autocomplete="off" aria-label="Nuovo nome"><button class="iconbtn sm ok" aria-label="Salva nome">${ico("check")}</button><button type="button" class="iconbtn sm" data-rencancel aria-label="Annulla">${ico("close")}</button></form></li>`;
     return `<li class="trow${S.justAdded===t.id?" new":""}"><button class="tname" data-ren="${esc(t.id)}" aria-label="Rinomina ${esc(t.l)}"${on?"":" disabled"}>${esc(t.l)}</button><span class="tuse mono${n?"":" zero"}" title="Esercizi che lo usano">${n}</span>${on?`<button class="iconbtn sm" data-ren="${esc(t.id)}" aria-label="Rinomina ${esc(t.l)}">${ico("edit")}</button><button class="iconbtn sm" data-deltag="${esc(t.id)}" data-g="${esc(g.id)}" aria-label="Elimina ${esc(t.l)}">${ico("trash")}</button>`:""}</li>`;
   }).join("");
   return `<section class="tgroup" aria-label="${esc(g.l)}">
-    <header><h2>${esc(g.l)}</h2><span class="mono">${g.tags.length}</span><em>${g.id==="sit"?"una per schema":g.scope==="plays"?"una o più per schema":"uno o più per esercizio"}</em></header>
+    <header><h2>${esc(g.l)}</h2><span class="mono">${g.tags.length}</span><em>${isTypeG(g.id)?"uno per schema":g.scope==="plays"?"una o più per schema":"uno o più per esercizio"}</em></header>
     ${g.tags.length?`<ul class="trows">${rows}</ul>`:`<p class="note" style="margin:6px 4px">Nessuna voce. Aggiungi la prima qui sotto.</p>`}
     ${on?`<form class="tadd" data-add="${esc(g.id)}"><input class="input" id="add-${esc(g.id)}" placeholder="Nuovo ${noun}" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Nuovo ${noun} in ${esc(g.l)}"><button class="btn primary" aria-label="Aggiungi">${ico("plus")}</button></form>
     <span class="err" id="err-${esc(g.id)}" hidden></span>`:""}
@@ -3318,7 +3398,7 @@ function tagsHTML(){
     ${on?`<p class="lead">Aggiungi, rinomina o elimina le voci di ogni categoria. Le modifiche valgono subito per tutti gli esercizi e per i filtri. Il numero accanto a ogni voce indica in quanti esercizi è usata.</p>`
       :`<div class="banner warn"><div>${ico("sync")}<span><b>Sto caricando la tua lista di tag.</b> Le modifiche si attivano appena arriva, così non sovrascrivo niente.</span></div></div>`}
     <h3 class="tsec">Allenamento</h3>${TAX.groups.filter(g=>g.scope!=="plays").map(g=>tgroupHTML(g,use,on)).join("")}
-    <h3 class="tsec">Schemi</h3>${TAX.groups.filter(g=>g.scope==="plays").map(g=>tgroupHTML(g,use,on)).join("")}
+    <h3 class="tsec">Playbook</h3>${[...PB_CATS.map(c=>TAX.groups.find(g=>g.id===c.g)).filter(Boolean),...TAX.groups.filter(g=>g.scope==="plays"&&!isTypeG(g.id))].map(g=>tgroupHTML(g,use,on)).join("")}
     <p class="note">${ico("users")}<span>Giocatori coinvolti e durata non sono tag: si impostano in ogni esercizio e si filtrano con i contatori nei Filtri.</span></p>
   </div>`;
 }
@@ -3428,6 +3508,7 @@ let hadData=false;
 Store.sub(kind=>{
   renderStatus(); refreshDataSheet();
   if(kind!=="data") return;
+  migratePlaybook();
   const first=!hadData&&Store.ready; if(Store.ready) hadData=true;
   if(S.tab==="calendario"){ if(!$(".sheet")&&!$(".editor")) rerenderCal(); return }
   if(S.tab==="schemi"){ playsOnData(); return }
