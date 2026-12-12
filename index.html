@@ -594,6 +594,10 @@ body{touch-action:manipulation}
 .phases p{margin:2px 0 0;color:var(--ink-2)}
 .apl.nocap .apl-cap{display:none}
 .pbteam{padding:0 16px 6px}
+.tlfield{gap:8px}
+.tlrow{display:flex;align-items:center;gap:10px}
+.tlrow .tll{flex:none;width:78px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.tlrow .seg{flex:1;min-width:0}.tlrow .seg button{flex:1;height:38px}
 .cattabs{display:flex;gap:6px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none}
 .cattabs::-webkit-scrollbar{display:none}
 .cattabs button{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-weight:600;font-size:15px}
@@ -992,7 +996,9 @@ function cleanPhase(p,i){
   return {id:ID_RE.test(String(p.id))?String(p.id):"ph"+i,title:str(p.title,60),text:str(p.text,1000),pos,hold,
     ball:typeof p.ball==="string"&&ID_RE.test(p.ball)?p.ball:null,lines:cleanBoard({lines:p.lines}).lines,dur:Math.round(num(p.dur,1500,200,10000))};
 }
-const cleanStart=s=>s&&typeof s==="object"&&["scrum","lineout","ruck"].includes(s.type)?{type:s.type,side:["l","c","r"].includes(s.side)&&!(s.type==="lineout"&&s.side==="c")?s.side:"l",def:s.def!==false}:null;
+const cleanStart=s=>!s||typeof s!=="object"?null
+  :s.type==="tl"?{type:"tl",n:[4,5,6,7].includes(+s.n)?+s.n:7,jump:["f","c","b"].includes(s.jump)?s.jump:"f",side:s.side==="r"?"r":"l",def:s.def!==false,backs:!!s.backs}
+  :["scrum","lineout","ruck"].includes(s.type)?{type:s.type,side:["l","c","r"].includes(s.side)&&!(s.type==="lineout"&&s.side==="c")?s.side:"l",def:s.def!==false}:null;
 /* Schemi salvati prima dell'inversione (attacco verso il basso): capovolti una volta, attacco verso l'alto */
 function upgradePlay(raw){
   const b=raw.board&&typeof raw.board==="object"?raw.board:{};
@@ -2819,8 +2825,38 @@ function ruckPreset(s,zones){
   add("ball","ball",0,0.6);
   return cleanBoard({bg:"pitch",items,lines:[],areas:[],view:RUCK_FRAME[R.right]});
 }
+/* Touche: allineamento perpendicolare alla linea laterale, dai 5 metri in su; il 2 lancia, il 9 sta dietro.
+   Ordine dal davanti e saltatori (indice nell'allineamento) per 4–7 giocatori: si sistemano poi sulla lavagna. */
+const TOUCHE_DEF={type:"tl",n:7,jump:"f",side:"l",def:true,backs:false};
+const TL_ORDER={7:[1,4,3,5,6,7,8],6:[1,4,3,5,6,7],5:[1,4,3,5,6],4:[1,4,3,5]};
+const TL_JUMP={7:{f:1,c:3,b:5},6:{f:1,c:3,b:4},5:{f:1,c:3,b:3},4:{f:1,c:3,b:3}};
+const TL_TYPE_BACKS={"tou-tq":true,"tou-maul":false,"tou-9":false};
+function touchePreset(s,zones){
+  const n=TL_ORDER[s.n]?s.n:7, order=TL_ORDER[n], X=m=>s.side==="r"?70-m:m, wide=!!s.backs;
+  const sp=wide?4.4:1.5, gap=wide?2.3:1, Dg=startDepth(zones), items=[], lines=[];
+  const add=(id,t,xm,d,nn)=>{ const it={id,t,x:FX(X(xm)),y:FY(d)}; if(nn!=null) it.n=nn; items.push(it); return it };
+  const xs=order.map((_,i)=>5.5+i*sp), jx=xs[TL_JUMP[n][s.jump]??1];
+  add("a2","att",1.5,Dg,2);
+  order.forEach((num,i)=>add("a"+num,"att",xs[i],Dg+gap,num));
+  add("a9","sh",jx+(wide?2.5:1.2),Dg+gap+(wide?4.5:2.4));
+  [1,3,4,5,6,7,8].filter(k=>!order.includes(k)).forEach((k,i)=>add("a"+k,"att",xs[n-1]+(wide?sp*(1.6+i):2.4+1.8*i),Dg+gap+(wide?7:4.2),k));
+  if(wide){ const sh=START_SHAPES.lineout, num={10:10,12:12,13:13,15:15,open:s.side==="r"?11:14,blind:s.side==="r"?14:11};
+    for(const k of ["10","12","13","open","blind","15"]){ const [dx,dd]=sh.a[k]; add("a"+num[k],"att",dx+6,Dg+dd+2,num[k]) } }
+  if(s.def!==false){
+    add("d2","def",3,Dg-gap-(wide?2:1.1),2);
+    order.forEach((num,i)=>add("d"+num,"def",xs[i],Dg-gap,num));
+    add("d9","def",jx+(wide?2.5:1.2),Dg-gap-(wide?4.5:2.4),9);
+    if(wide){ const Dl=Math.max(2,Dg-10); [[10,23],[12,31],[13,39],[11,52]].forEach(([k,xm])=>add("d"+k,"def",xm,Dl,s.side==="r"&&k===11?14:k));
+      add("d15","def",34,Math.max(2,Dl-12),15) }
+  }
+  add("ball","ball",2.6,Dg+.5);
+  lines.push({id:"l-lancio",t:"pass",x1:FX(X(2.8)),y1:FY(Dg),x2:FX(X(jx-.9)),y2:FY(Dg+gap*.4)});
+  const pad=wide?3:1.6, r=items.reduce((a,it)=>unionRect(a,{x0:it.x-pad*KM,y0:it.y-pad*KM,x1:it.x+pad*KM,y1:it.y+pad*KM}),null);
+  return cleanBoard({bg:"pitch",items,lines,areas:[],view:fitRect(r,.06)});
+}
 function backsPreset(start,zones){
   const s=start||START_DEF;
+  if(s.type==="tl") return touchePreset(s,zones);
   if(s.type==="ruck") return ruckPreset(s,zones);
   const sh=START_SHAPES[s.type]||START_SHAPES.lineout, side=s.type==="lineout"&&s.side==="c"?"l":s.side;
   const dir=side==="r"?-1:1, Xo=sh.o[side]??sh.o.l, Dg=startDepth(zones), items=[];
@@ -2843,7 +2879,7 @@ const boardKey=b=>{const c=cleanBoard(b);return JSON.stringify([c.items,c.lines,
 const pristine=d=>(!d.board.items.length&&!d.board.lines.length)||(!!d._genKey&&boardKey(d.board)===d._genKey);
 function applyStart(d){ d.board=backsPreset(d.start,d.zones); d._genKey=boardKey(d.board) }
 /* la situazione segue la partenza finché non ne scegli a mano una diversa */
-function syncSituation(d){ if(d.cat&&d.cat!=="lanci") return; const m=START_SIT[d.start&&d.start.type], auto=Object.values(START_SIT); if(m&&PTAG[m]&&(!d.situation||auto.includes(d.situation))) d.situation=m }
+function syncSituation(d){ if(d.cat&&d.cat!=="lanci") return; if(d.start&&d.start.type==="tl") return; const m=START_SIT[d.start&&d.start.type], auto=Object.values(START_SIT); if(m&&PTAG[m]&&(!d.situation||auto.includes(d.situation))) d.situation=m }
 function startHTML(d){
   const s=d.start, note=!s?"Scegli una partenza per avere la disposizione tipo, oppure disegna la lavagna da zero."
     :pristine(d)?(s.type==="ruck"?"Zoom sul punto d'incontro con il 9 e i primi quattro. La lavagna segue queste scelte finché non la modifichi a mano; per vedere tutto il campo riduci lo zoom nella lavagna.":"La lavagna segue queste scelte finché non la modifichi a mano: poi sistemi le posizioni nel dettaglio.")
@@ -2852,6 +2888,17 @@ function startHTML(d){
     <div class="seg st-seg" role="group" aria-label="Fase di partenza">${START_TYPES.map(([id,l])=>`<button type="button" data-stype="${id}" aria-pressed="${!!s&&s.type===id}">${l}</button>`).join("")}</div>
     ${s?`<div class="seg st-seg" role="group" aria-label="Lato del campo">${[["l","Sinistra"],["c","Centro"],["r","Destra"]].map(([id,l])=>`<button type="button" data-sside="${id}" aria-pressed="${s.side===id}"${s.type==="lineout"&&id==="c"?" disabled":""}>${l}</button>`).join("")}</div>
     <div class="chipwrap"><button type="button" class="chip" data-sdef aria-pressed="${s.def!==false}">Difesa avversaria</button></div>`:""}
+    <span class="auto-note">${note}</span></div>`;
+}
+function toucheHTML(d){
+  const s=d.start&&d.start.type==="tl"?d.start:null;
+  const note=!s?"Scegli come si allinea: la lavagna si prepara da sola.":pristine(d)?"La lavagna segue queste scelte finché non la modifichi a mano. Ordine dal davanti: "+TL_ORDER[s.n].join("·")+"; la freccia gialla è il lancio al saltatore.":"Hai già sistemato la lavagna a mano: toccando una scelta qui sopra la sostituisci con la disposizione tipo.";
+  const seg=(lab,attr,opts,cur)=>`<div class="tlrow"><span class="tll">${lab}</span><div class="seg" role="group" aria-label="${lab}">${opts.map(([v,l])=>`<button type="button" ${attr}="${v}" aria-pressed="${!!s&&String(cur)===String(v)}">${l}</button>`).join("")}</div></div>`;
+  return `<div class="field tlfield"><div class="lbl">Disposizione in touche <em>lanciatore escluso</em></div>
+    ${seg("Giocatori","data-tln",[[4,"4"],[5,"5"],[6,"6"],[7,"7"]],s&&s.n)}
+    ${seg("Saltatore","data-tlj",[["f","Davanti"],["c","Centro"],["b","Fondo"]],s&&s.jump)}
+    ${seg("Lato","data-tls",[["l","Sinistra"],["r","Destra"]],s&&s.side)}
+    <div class="chipwrap"><button type="button" class="chip" data-tlb aria-pressed="${!!s&&s.backs}">Trequarti in campo</button><button type="button" class="chip" data-tld aria-pressed="${!s||s.def!==false}">Touche avversaria</button></div>
     <span class="auto-note">${note}</span></div>`;
 }
 const pkey=p=>p?JSON.stringify(p)+PLAY_GROUPS.map(g=>g.tags.map(t=>t.id+t.l).join()).join():"";
@@ -3038,14 +3085,15 @@ function openDupTo(p){
 const START_INFO={lineout:"Touche a sinistra · tutti i trequarti",scrum:"Mischia al centro · tutti i trequarti",ruck:"Zoom sul raggruppamento · il 9 e i primi quattro"};
 function newPlay(){
   if(!lock("pnew")||$(".sheet")) return;
-  if(P.cat!=="lanci") return createPlay(null);   // le disposizioni tipo di touche e schieramenti arrivano nei prossimi passi
+  if(P.cat==="touche") return createPlay("tl");
+  if(P.cat!=="lanci") return createPlay(null);   // la disposizione tipo degli schieramenti arriva nel prossimo passo
   const opt=([id,l])=>`<button type="button" class="stopt" data-stp="${id}"><span class="th">${boardSVG(backsPreset({type:id,side:START_SIDE[id],def:true},[]))}</span><span class="tx"><b>${l}</b><small>${START_INFO[id]}</small></span>${ico("fwd")}</button>`;
   openSheet({title:"Da dove parte?",
     body:`<div class="startpick">${START_TYPES.map(opt).join("")}</div><button type="button" class="sheet-link" data-st0>${ico("board")}Altra situazione: lavagna vuota</button>`,
     mount:(sh,close)=>sh.addEventListener("click",e=>{ const b=e.target.closest("[data-stp],[data-st0]"); if(!b) return; const t=b.dataset.stp||null; close(); createPlay(t) })});
 }
 function createPlay(type){
-  const start=type?{type,side:START_SIDE[type],def:true}:null;
+  const start=type==="tl"?{...TOUCHE_DEF}:type?{type,side:START_SIDE[type],def:true}:null;
   P.draft={id:uid("pl"),name:"",situation:null,zones:[],description:"",keyPoints:"",notes:"",start,board:emptyBoard(),phases:[],v:3,cat:P.cat,team:P.team,_new:true};
   if(start){ applyStart(P.draft); syncSituation(P.draft) }
   P.dirty=false; pgo("edit",P.draft.id);
@@ -3081,11 +3129,11 @@ function playEditHTML(d){
     <div class="field"><div class="lbl">Categoria</div><div class="chipwrap">${PB_CATS.map(c=>`<button type="button" class="chip" data-edcat="${c.id}" aria-pressed="${d.cat===c.id}">${esc(c.l)}</button>`).join("")}</div></div>
     <div class="field"><div class="lbl">Tipo <em>uno</em></div><div class="chipwrap">${pChips(sg,id=>d.situation===id,"data-psit")}</div></div>
     <div class="field"><div class="lbl">${esc(zg.l)} <em>una o più, oppure tutto il campo</em></div><div class="chipwrap">${pChips(zg,id=>d.zones.includes(id),"data-pzone")}</div></div>
-    ${d.cat==="lanci"?startHTML(d):""}
+    ${d.cat==="lanci"?startHTML(d):d.cat==="touche"?toucheHTML(d):""}
     <div class="field"><div class="lbl">Disposizione iniziale <em>tocca per sistemare le posizioni</em></div>
       <button type="button" class="boardpick" data-pboard aria-label="Apri la lavagna">${boardSVG(d.board)}<span class="cta">${ico("board")}${d.board.items.length||(d.board.areas||[]).length?"Modifica lavagna":"Disegna disposizione"}</span></button>
       <div class="boardsum"><span><b>${c.att+c.sh}</b> in attacco</span><span><b>${c.def}</b> in difesa</span></div>
-      ${d.cat!=="lanci"?`<span class="auto-note">La disposizione tipo di ${esc(PB_CAT[d.cat].l)} arriva con il prossimo aggiornamento: per ora disegnala sulla lavagna.</span>`:""}</div>
+      ${d.cat==="schieramenti"?`<span class="auto-note">La disposizione tipo degli Schieramenti arriva con il prossimo aggiornamento: per ora disegnala sulla lavagna.</span>`:""}</div>
     ${playPhasesFieldHTML(d)}
     <div class="field"><label for="p-desc">Descrizione breve <em>due o tre righe, la legge anche un ragazzo</em></label><textarea class="textarea" id="p-desc" placeholder="Obiettivo, quando si chiama, cosa cerca">${esc(d.description)}</textarea></div>
     <div class="field"><label for="p-kp">Punti chiave <em>uno per riga</em></label><textarea class="textarea" id="p-kp" placeholder="Timing della corsa del 12&#10;Passaggio piatto e veloce">${esc(d.keyPoints)}</textarea></div>
@@ -3112,8 +3160,17 @@ function bindPlayEdit(scr){
       else { const add=backsPreset(s,d.zones).items.filter(i=>i.t==="def"&&!d.board.items.some(x=>x.id===i.id)); d.board={...d.board,items:[...d.board.items,...add]} }
       mark(); return rerender() }
     if(b.dataset.edteam){ d.team=b.dataset.edteam; mark(); scr.querySelectorAll("[data-edteam]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.edteam===d.team))); return }
-    if(b.dataset.edcat){ const v=b.dataset.edcat; if(v===d.cat) return; d.cat=v; const t=PTAG[d.situation]; if(t&&t.g!==PB_CAT[v].g) d.situation=null; if(v==="lanci") syncSituation(d); mark(); return rerender() }
-    if(b.dataset.psit){const id=b.dataset.psit;d.situation=d.situation===id?null:id;mark();scr.querySelectorAll("[data-psit]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.psit===d.situation)));return}
+    if(b.dataset.edcat){ const v=b.dataset.edcat; if(v===d.cat) return; const was=pristine(d); d.cat=v; const t=PTAG[d.situation]; if(t&&t.g!==PB_CAT[v].g) d.situation=null;
+      if(v==="touche"&&!(d.start&&d.start.type==="tl")){ d.start={...TOUCHE_DEF}; if(was&&!hasMoves(d.phases)) applyStart(d) }
+      else if(v==="lanci"&&d.start&&d.start.type==="tl") d.start=null;
+      if(v==="lanci") syncSituation(d); mark(); return rerender() }
+    if(b.dataset.tln||b.dataset.tlj||b.dataset.tls||b.hasAttribute("data-tlb")||b.hasAttribute("data-tld")) return changeStart(()=>{
+      const s={...TOUCHE_DEF,...(d.start&&d.start.type==="tl"?d.start:{})}; d.start=s;
+      if(b.dataset.tln) s.n=+b.dataset.tln; else if(b.dataset.tlj) s.jump=b.dataset.tlj; else if(b.dataset.tls) s.side=b.dataset.tls;
+      else if(b.hasAttribute("data-tlb")) s.backs=!s.backs; else s.def=s.def===false });
+    if(b.dataset.psit){const id=b.dataset.psit;d.situation=d.situation===id?null:id;mark();
+      if(d.cat==="touche"&&d.situation in TL_TYPE_BACKS&&d.start&&d.start.type==="tl"&&pristine(d)&&!hasMoves(d.phases)&&d.start.backs!==TL_TYPE_BACKS[d.situation]){ d.start={...d.start,backs:TL_TYPE_BACKS[d.situation]}; applyStart(d); return rerender() }
+      scr.querySelectorAll("[data-psit]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.psit===d.situation)));return}
     if(b.dataset.pzone){const id=b.dataset.pzone, was=pristine(d);
       d.zones=d.zones.includes(id)?d.zones.filter(x=>x!==id):id==="tutto"?["tutto"]:[...d.zones.filter(x=>x!=="tutto"),id]; // "Tutto il campo" esclude le altre zone
       mark(); if(was&&d.start){applyStart(d);return rerender()}
