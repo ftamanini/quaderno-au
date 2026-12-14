@@ -594,6 +594,14 @@ body{touch-action:manipulation}
 .phases p{margin:2px 0 0;color:var(--ink-2)}
 .apl.nocap .apl-cap{display:none}
 .pbteam{padding:0 16px 6px}
+.bitem.dim{opacity:.26}
+.bitem .mering{fill:none;stroke:var(--hi);stroke-width:3.4}
+.rolebar{display:flex;flex-direction:column;gap:7px;margin-top:-4px}
+.rolebar .rbl{font:600 12px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.rolechips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.rolechips::-webkit-scrollbar{display:none}
+.rolechips button{flex:none;min-width:42px;height:42px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:15px}
+.rolechips button[aria-pressed="true"]{background:var(--hi);border-color:var(--hi);color:var(--hi-ink)}
 .tlfield{gap:8px}
 .tlrow{display:flex;align-items:center;gap:10px}
 .tlrow .tll{flex:none;width:80px;font-size:14px;font-weight:600;color:var(--ink-2)}
@@ -1324,8 +1332,8 @@ function itemSVG(it,o={}){
   else if(it.t==="ball") g=`<ellipse rx="9.5" ry="6" transform="rotate(-30)" fill="#F3EEE2" stroke="#5E4E33" stroke-width="1.1"/><path d="M-4 2.4 4 -2.4" stroke="#5E4E33" stroke-width="1.1"/>`;
   else if(it.t==="shield") g=`<rect x="-7" y="-12.5" width="14" height="25" rx="3.6" style="fill:var(--shield)" stroke="#fff" stroke-width="1.3"/><path d="M-3.5 -6h7M-3.5 6h7" stroke="#fff" stroke-width="1" opacity=".8"/>`;
   const hit=o.edit?`<circle r="19" fill="transparent"/>`:"";
-  const halo=o.sel?`<circle class="halo" r="19"/>`:"";
-  return `<g class="bitem${o.sel?" sel":""}" data-item="${esc(it.id)}" transform="translate(${f2(it.x)} ${f2(it.y)}) scale(${(o.s||1).toFixed(4)})"><g${o.fresh?' class="placed"':""}>${hit}${halo}${g}</g></g>`;
+  const halo=o.sel?`<circle class="halo" r="19"/>`:o.me?`<circle class="mering" r="18.5"/>`:"";
+  return `<g class="bitem${o.sel?" sel":""}${o.me?" me":""}${o.dim?" dim":""}" data-item="${esc(it.id)}" transform="translate(${f2(it.x)} ${f2(it.y)}) scale(${(o.s||1).toFixed(4)})"><g${o.fresh?' class="placed"':""}>${hit}${halo}${g}</g></g>`;
 }
 function boardSVG(b,o={}){
   b=b||emptyBoard(); if(b.bg!=="pitch") b=cleanBoard(b);
@@ -1334,7 +1342,7 @@ function boardSVG(b,o={}){
   const showL=o.edit||(o.arrows??arrowsOn());
   const lines=showL?(b.lines||[]).map(l=>lineSVG(l,{edit:o.edit,sel:o.sel===l.id,s})).join(""):"";
   const order={cone:0,shield:1,def:2,att:3,sh:3,ball:4};
-  const items=[...(b.items||[])].sort((a,c)=>(order[a.t]??0)-(order[c.t]??0)).map(it=>itemSVG(it,{edit:o.edit,sel:o.sel===it.id,fresh:o.fresh===it.id,s})).join("");
+  const items=[...(b.items||[])].sort((a,c)=>(order[a.t]??0)-(order[c.t]??0)).map(it=>itemSVG(it,{edit:o.edit,sel:o.sel===it.id,fresh:o.fresh===it.id,s,me:!!o.focus&&it.id===o.focus,dim:!!o.focus&&it.id!==o.focus&&it.t!=="ball"})).join("");
   const label=o.label?` role="img" aria-label="${esc(o.label)}"`:' aria-hidden="true"';
   return `<svg viewBox="${f2(r.x0)} ${f2(r.y0)} ${f2(r.x1-r.x0)} ${f2(r.y1-r.y0)}" preserveAspectRatio="xMidYMid meet"${label}${o.id?` id="${o.id}"`:""}><g class="bg">${bgSVG(v,b.half==="own")}</g><g class="areas">${areas}</g>${o.under||""}<g class="lines">${lines}</g><g class="items">${items}</g>${o.preview?`<g class="guides"></g><g class="preview"></g>`:""}</svg>`;
 }
@@ -1754,7 +1762,8 @@ function stepPathsSVG(plan,k,s,o={}){
     const carried=it.t==="ball"&&B.hold[it.id]&&A.hold[it.id]===B.hold[it.id];
     const d=Math.hypot(b.x-a.x,b.y-a.y); if(d<.6||carried) continue;
     const r=(it.t==="ball"?9:13)*s, ux=(b.x-a.x)/d, uy=(b.y-a.y)/d;
-    if(d>r*1.6) g+=lineSVG({id:"p-"+it.id,t:it.t==="ball"?"pass":"run",x1:a.x+ux*r*.7,y1:a.y+uy*r*.7,x2:b.x-ux*r,y2:b.y-uy*r},{s});
+    const other=o.focus&&it.id!==o.focus&&it.t!=="ball"; if(other&&o.only) continue;   // ruolo in evidenza: le corse degli altri sbiadite (o nascoste)
+    if(d>r*1.6){ const ln=lineSVG({id:"p-"+it.id,t:it.t==="ball"?"pass":"run",x1:a.x+ux*r*.7,y1:a.y+uy*r*.7,x2:b.x-ux*r,y2:b.y-uy*r},{s}); g+=other?`<g opacity=".22">${ln}</g>`:ln }
     if(o.ghosts) gh+=itemSVG({...it,id:"g_"+it.id,x:a.x,y:a.y},{s});
   }
   return `<g class="aghost" opacity=".36">${gh}</g><g class="apath"${o.faint?' opacity=".6"':""}>${g}</g>`;
@@ -1783,7 +1792,7 @@ function animPlayer(host,board,phases,o={}){
   const segs=[{k:0,move:false,ms:500}]; plan.durs.forEach((d,i)=>{segs.push({k:i+1,move:true,ms:d});segs.push({k:i+1,move:false,ms:o.hold?o.hold(phases[i]):350})});
   const total=segs.reduce((a,x)=>a+x.ms,0);
   const ap=document.createElement("div"); ap.className="apl"+(o.noCap?" nocap":"");
-  ap.innerHTML=`<div class="apl-board">${boardSVG({...board,lines:[]},{view:v,under:'<g class="apaths"></g>',label:"Animazione dello svolgimento"})}</div>
+  ap.innerHTML=`<div class="apl-board">${boardSVG({...board,lines:[]},{view:v,under:'<g class="apaths"></g>',label:"Animazione dello svolgimento",focus:o.focus})}</div>
     <div class="apl-cap" aria-live="polite"></div><div class="apl-bar" aria-hidden="true"><i></i></div>
     <div class="apl-ctl"><button type="button" data-p="arrows" aria-label="Frecce" aria-pressed="${arrowsOn()}">${ico("run")}</button><button type="button" data-p="toggle" aria-label="Pausa">${ico("pause")}</button><button type="button" data-p="speed" class="mono" aria-label="Velocità">1×</button><button type="button" data-p="close" aria-label="Chiudi l'animazione">${ico("close")}</button></div>`;
   host.appendChild(ap);
@@ -1796,7 +1805,7 @@ function animPlayer(host,board,phases,o={}){
     for(const x of segs){ if(el<acc+x.ms){seg=x;t=(el-acc)/x.ms;break} acc+=x.ms }
     const kk=seg.k, pos=seg.move?framePos(plan,kk,t):plan.states[kk].pos;
     for(const id in pos){ const nd=nodes[id]; if(nd) nd.setAttribute("transform",`translate(${pos[id].x.toFixed(2)} ${pos[id].y.toFixed(2)})${sc}`) }
-    if(kk!==curK){ curK=kk; paths.innerHTML=kk>0&&arrowsOn()?stepPathsSVG(plan,kk,s,{faint:true}):"";
+    if(kk!==curK){ curK=kk; paths.innerHTML=kk>0&&(arrowsOn()||o.focus)?stepPathsSVG(plan,kk,s,{faint:!o.focus,focus:o.focus,only:!arrowsOn()}):"";
       const ti=kk>0?(phases[kk-1].title||"").trim():""; cap.textContent=kk===0?"Inizio":`Fase ${kk} di ${n}${ti?" · "+ti:""}`; if(o.onStep) o.onStep(kk) }
     bar.style.width=(Math.min(1,el/total)*100).toFixed(1)+"%";
   }
@@ -3060,6 +3069,15 @@ function phasesViewHTML(p){
   return `<div class="section"><h3>Fasi della giocata</h3>
     ${p.phases.length?`<ol class="phases">${p.phases.map((ph,i)=>`<li data-phi="${i+1}"><span class="phn">${i+1}</span><div><b>${esc(ph.title||"Fase "+(i+1))}</b>${ph.text?`<p>${esc(ph.text)}</p>`:""}</div></li>`).join("")}</ol>`:`<p class="muted">Nessuna fase ancora. Aggiungile dalla modifica dello schema.</p>`}</div>`;
 }
+/* Evidenzia ruolo: il numero scelto resta ricordato sul telefono e vale per tutti gli schemi che lo hanno */
+const roleNums=p=>p.board.items.filter(i=>i.t==="sh"||(i.t==="att"&&i.n!=null)).map(i=>({n:i.t==="sh"?9:+i.n,id:i.id})).sort((a,c)=>a.n-c.n).filter((x,i,a)=>!i||a[i-1].n!==x.n);
+const roleId=p=>{ const r=lsGet("qrt.pb.ruolo",null), x=roleNums(p).find(x=>x.n===r); return x?x.id:null };
+function roleBarHTML(p){
+  const ns=roleNums(p); if(ns.length<2) return "";
+  const r=lsGet("qrt.pb.ruolo",null), on=ns.some(x=>x.n===r);
+  return `<div class="rolebar"><span class="rbl">Evidenzia il mio numero</span><div class="rolechips" role="group" aria-label="Evidenzia il mio numero">
+    <button type="button" data-role="" aria-pressed="${!on}">Tutti</button>${ns.map(x=>`<button type="button" data-role="${x.n}" aria-pressed="${on&&r===x.n}">${x.n}</button>`).join("")}</div></div>`;
+}
 function playDetailHTML(p){
   const z=zoneLs(p), kp=(p.keyPoints||"").split("\n").map(s=>s.trim()).filter(Boolean), ty=typeOf(p), n=p.phases.length, tl=(TEAMS.find(t=>t.id===p.team)||{l:""}).l;
   return `<header class="topbar"><button class="iconbtn" data-pback aria-label="Torna al playbook">${ico("back")}</button>${BRAND_SM}<div class="title-sm" style="flex:1">Playbook${tl?" "+esc(tl):""}</div>
@@ -3067,8 +3085,9 @@ function playDetailHTML(p){
   <div class="detail pbd">
     <div class="pbhead"><h2 class="d-title pbcall">${esc(p.name||"Senza nome")}</h2>
       <p class="pbsub"><span>${esc(PB_CAT[p.cat].l)}</span><span${ty?"":' class="nofocus"'}>${esc(ty||"Tipo da definire")}</span>${z.map(l=>`<span>${esc(l)}</span>`).join("")}</p></div>
-    <div class="boardframe bfwrap pbboard"><button class="bfopen" data-pboard aria-label="Modifica disposizione iniziale">${boardSVG(p.board,{label:"Disposizione iniziale di "+(p.name||"schema")})}<span class="edit-hint pbedit">${ico("edit")}Lavagna</span></button>
+    <div class="boardframe bfwrap pbboard"><button class="bfopen" data-pboard aria-label="Modifica disposizione iniziale">${boardSVG(p.board,{label:"Disposizione iniziale di "+(p.name||"schema"),focus:roleId(p)})}<span class="edit-hint pbedit">${ico("edit")}Lavagna</span></button>
       ${(p.board.lines||[]).length?arrowsBtn():""}</div>
+    ${roleBarHTML(p)}
     ${hasMoves(p.phases)?`<button class="btn guarda block" data-pplay>${ico("playf")}Guarda<span>· ${n} ${n===1?"fase":"fasi"} · ${fmtSec(animSecs(p.phases))} s</span></button>`:""}
     <div class="phcap" id="phcap" aria-live="polite" hidden></div>
     ${p.description.trim()?`<div><div class="d-desc${P.descOpen===p.id?"":" clamp3"}" id="pdesc">${richText(p.description)}</div><button type="button" class="linkbtn d-more" data-pmore hidden>${P.descOpen===p.id?"Mostra meno":"Mostra tutto"}</button></div>`:""}
@@ -3084,6 +3103,11 @@ function bindPlayDetail(scr,p){
   if(dd&&more) requestAnimationFrame(()=>{ if(!dd.classList.contains("clamp3")||dd.scrollHeight>dd.clientHeight+6) more.hidden=false; else dd.classList.remove("clamp3") });
   scr.addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b||b.closest(".apl")) return;
+    if(b.dataset.role!=null){ lsSet("qrt.pb.ruolo",b.dataset.role?+b.dataset.role:null);
+      const pl=$(".pbboard .apl [data-p=close]",scr); if(pl) pl.click();
+      scr.querySelectorAll("[data-role]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+      const st=$(".pbboard .bfopen svg",scr); if(st) st.outerHTML=boardSVG(p.board,{label:"Disposizione iniziale di "+(p.name||"schema"),focus:roleId(p)});
+      return }
     if(b.hasAttribute("data-pmore")){ const open=dd.classList.toggle("clamp3")===false; P.descOpen=open?p.id:null; b.textContent=open?"Mostra meno":"Mostra tutto"; return }
     if(b.hasAttribute("data-pdupto")) return openDupTo(p);
     if(b.hasAttribute("data-pplay")){
@@ -3091,12 +3115,12 @@ function bindPlayDetail(scr,p){
       const show=kk=>{ lis.forEach(li=>li.classList.toggle("now",+li.dataset.phi===kk)); const ph=kk>0?p.phases[kk-1]:null, ti=ph?(ph.title||"").trim():"", tx=ph?(ph.text||"").trim():"";
         cap.innerHTML=`<span class="pck">${kk===0?"Inizio":`Fase ${kk} di ${n}`}</span>${ti?`<b>${esc(ti)}</b>`:""}${tx?`<p>${esc(tx)}</p>`:""}`; cap.hidden=false };
       $(".pbboard",scr).scrollIntoView({block:"nearest",behavior:"smooth"});
-      return animPlayer($(".pbboard",scr),p.board,p.phases,{hold:readMs,noCap:true,onStep:show,
+      return animPlayer($(".pbboard",scr),p.board,p.phases,{hold:readMs,noCap:true,onStep:show,focus:roleId(p),
         onClose:()=>{ cap.hidden=true; lis.forEach(li=>li.classList.remove("now")) },
-        restatic:on=>boardSVG(p.board,{arrows:on,label:"Disposizione iniziale di "+(p.name||"schema")})});
+        restatic:on=>boardSVG(p.board,{arrows:on,label:"Disposizione iniziale di "+(p.name||"schema"),focus:roleId(p)})});
     }
     if(b.hasAttribute("data-pback")) return pgo("list",null,"back");
-    if(b.hasAttribute("data-arrows")) return toggleArrows(b,p.board,{label:"Disposizione iniziale di "+(p.name||"schema")});
+    if(b.hasAttribute("data-arrows")) return toggleArrows(b,p.board,{label:"Disposizione iniziale di "+(p.name||"schema"),focus:roleId(p)});
     if(b.hasAttribute("data-pedit")) return editPlay(p.id);
     if(b.hasAttribute("data-pboard")){
       const mine=()=>{const dr=PDrafts.get();return dr&&dr.kind==="board"&&dr.d.id===p.id};
